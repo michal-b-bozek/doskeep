@@ -4,7 +4,7 @@ doskeep is selfware: written for my own machines and shared as-is, with no suppo
 Questions, ideas and recipes are welcome as issues, and they are read when there is time.
 If you need it to work differently sooner, you are welcome to fork it, as the [MIT licence](LICENSE) allows.
 
-This guide covers set-up, the gates, writing, commits, releases, issues, pull requests and keeping doskeep vendor-neutral.
+This guide covers set-up, the gates, writing, commits, releases, issues, pull requests, proposing a recipe, and keeping doskeep vendor-neutral.
 
 ## Before you start
 
@@ -187,6 +187,19 @@ A finished issue loses its status label, and is closed with a comment saying wha
   Once the reviewers approve, fold the fixups in with `git rebase --autosquash origin/main`.
   The commit gate fails while a fixup commit remains.
 - `main` takes rebase merges only.
+
+## Proposing a recipe
+
+New recipes are welcome, as an issue or a pull request.
+[Write a recipe](docs/how-to/write-a-recipe.md) shows how to make one, and the [recipe reference](docs/reference/recipes.md) describes every field.
+
+A recipe in the repository must:
+
+- work with the game's media as it was sold, such as the original CD-ROM or the installed directory, with no change to the game's files;
+- have been tested by hand, on a distribution you name, with `maturity` set to what was actually tried;
+- add a row for the game to the [Tested games](README.md#tested-games) table in the README.
+
+Never include any of the game's files, and never link to a place to download the game.
 
 ## Keep doskeep vendor-neutral
 

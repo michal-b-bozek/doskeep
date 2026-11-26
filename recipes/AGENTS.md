@@ -8,7 +8,7 @@ The schema is in [docs/reference/recipes.md](../docs/reference/recipes.md).
 
 ## Local boundaries
 
-- A recipe has no download address and no checksum: doskeep packages only the media a person supplies.
+- A shipped recipe, and its icon, meet every rule in [Proposing a recipe](../CONTRIBUTING.md#proposing-a-recipe); `tests/unit/test_shipped_recipes.py` checks the rules a program can.
 - Check `exec`, `workdir` and `marker` against real media, with `doskeep inspect`, before trusting them.
   Never invent them from memory or from another release of the game.
 - `maturity` is honest: never raise it for a person, and never invent a name for `provenance.verified-by`.

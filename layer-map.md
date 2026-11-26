@@ -5,7 +5,7 @@ Direct-ownership map for the root [AGENTS.md](AGENTS.md); it leaves out every pa
 | Path | Responsibility |
 | --- | --- |
 | `scripts/` | Repository scripts the mise tasks run: `bump-version` (the release's hook that writes the version into all four homes in one call and dates the newest changelog entries), `changelog` (writes `CHANGELOG.md` at a release) with its template `changelog.tera`, `check-changelog` (the changelog gate), `check-signoff` (the sign-off half of the commit gate) and `shell-files` (the shell scripts to lint) |
-| `docs/` | Documents for people: decision records in `adr/`, what doskeep does now in `reference/` |
+| `docs/` | Documents for people: the landing page `README.md`, `tutorials/`, `how-to/`, `explanation/`, decision records in `adr/`, and what doskeep does now in `reference/` |
 | `changes/` | Working material, one folder per change, finished ones in `done/` |
 | `mise.toml` | Exact tool pins and every task; the single entry point for the gates |
 | `mise.lock` | Downloads and checksums for each pin, written by `mise lock` |
@@ -23,7 +23,7 @@ Direct-ownership map for the root [AGENTS.md](AGENTS.md); it leaves out every pa
 | `.gitattributes` | LF line endings and binary markers |
 | `.gitignore` | Build output, caches, game media and local overrides stay out of git |
 | `CHANGELOG.md` | Release notes in the Keep a Changelog form, written by `scripts/changelog` from the commits at each release; created by the first release, never edited by hand, and it is left out of the Markdown checks |
-| `README.md` | What doskeep is and its status |
+| `README.md` | What doskeep is, quick start and where to go next; links into `docs/` rather than repeating it |
 | `CONTRIBUTING.md` | How people and agents set up, run the gates, write, commit, release, file issues, open pull requests and propose recipes |
 | `doskeep.spec` | The RPM spec for doskeep itself; no `Packager:` tag |
 | `debian/` | Debian packaging for doskeep itself (`doskeep`, `doskeep-runtime`) |

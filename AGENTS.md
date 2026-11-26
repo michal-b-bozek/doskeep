@@ -36,13 +36,14 @@ A lower `AGENTS.md` adds or narrows rules for its own paths and never weakens on
 | A change's spec, test plan or research, in a folder `YYYY-MM-DD-short-title/`; moved to `done/` once a test or a recorded check by hand covers each criterion | `changes/` | [changes/README.md](changes/README.md) |
 | Python code: the two commands, the recipe loader, the builder, the package formats, the launcher | `src/doskeep/AGENTS.md` | [docs/reference/](docs/reference/README.md) |
 | Unit tests and the container suites | `tests/AGENTS.md` | [CONTRIBUTING.md](CONTRIBUTING.md#container-suites) |
-| Adding or correcting a game recipe | `recipes/AGENTS.md` | [docs/reference/recipes.md](docs/reference/recipes.md) |
+| Adding or correcting a game recipe or its icon | `recipes/AGENTS.md` | [Proposing a recipe](CONTRIBUTING.md#proposing-a-recipe) and [docs/reference/recipes.md](docs/reference/recipes.md) |
 | The base DOSBox config and the named profiles | `data/AGENTS.md` | [ADR 15](docs/adr/0015-name-dosbox-profiles-composed-at-build-time.md) |
 | The RPM spec for doskeep itself | `doskeep.spec` | [ADR 16](docs/adr/0016-take-runtime-dependencies-from-the-distributions.md) |
 | Debian packaging for doskeep itself | `debian/` | [ADR 16](docs/adr/0016-take-runtime-dependencies-from-the-distributions.md) |
 | `make rpm` and `make deb` for doskeep's own packages | `Makefile` | [CONTRIBUTING.md](CONTRIBUTING.md#set-up) |
 | A tool pin or a task, then `mise lock` for a pin | `mise.toml` | [CONTRIBUTING.md](CONTRIBUTING.md#run-the-gates) |
 | A CI job; a new gate is a task in `mise.toml`'s `check:ci` and needs no workflow change | `.github/workflows/ci.yml` | [ADR 5](docs/adr/0005-gates-and-tool-pins.md) |
+| A tutorial, a how-to or the architecture page | `docs/` | [docs/README.md](docs/README.md) |
 | A rule for contributors | `CONTRIBUTING.md` | [ADR 2](docs/adr/0002-where-each-kind-of-text-lives.md) |
 | Any path owned directly by this layer | `layer-map.md` | its ownership table |
 
