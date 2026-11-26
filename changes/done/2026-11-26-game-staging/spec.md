@@ -1,9 +1,11 @@
 # Game staging
 
-`builder.py` turns a recipe and the media a person supplies into a staged tree that either package format can wrap: it finds the game in the media, unpacks it safely, and writes the files a game package holds.
-It knows nothing of RPM or Debian, so one staging pass serves both, and it never uses the network ([ADR 13](../../docs/adr/0013-doskeep-never-uses-the-network-it-packages-only-media-you-supply.md)).
+Implemented 2026-11-26; not maintained: the code and its tests are current.
 
-The pull request that builds it edits [Media](../../docs/reference/recipes.md#media) and [Icons](../../docs/reference/recipes.md#icons) in the recipe reference.
+`builder.py` turns a recipe and the media a person supplies into a staged tree that either package format can wrap: it finds the game in the media, unpacks it safely, and writes the files a game package holds.
+It knows nothing of RPM or Debian, so one staging pass serves both, and it never uses the network ([ADR 13](../../../docs/adr/0013-doskeep-never-uses-the-network-it-packages-only-media-you-supply.md)).
+
+The pull request that builds it edits [Media](../../../docs/reference/recipes.md#media) and [Icons](../../../docs/reference/recipes.md#icons) in the recipe reference.
 No reference page describes the staged tree or `game.ini` yet, so this spec says what they hold.
 
 ## Acceptance criteria
@@ -41,7 +43,7 @@ No reference page describes the staged tree or `game.ini` yet, so this spec says
 13. `dosbox.conf` holds the recipe's profiles in the order named, then its own `dosbox_conf`, each part opened by a comment naming where it came from.
     IF a profile is not in the profile directory, THEN the build fails and lists the profiles there.
     Test: `tests/unit/test_builder.py` `test_profiles_come_in_order_then_the_recipes_own_block`, `test_an_unknown_profile_lists_the_real_ones`, `test_a_directory_named_like_a_profile_is_not_one`, `test_staging_composes_the_profiles_the_host_points_at`
-14. The desktop entry starts `doskeep-<id>` and uses only registered menu categories, picked by the [genre](../../docs/reference/recipes.md#genres).
+14. The desktop entry starts `doskeep-<id>` and uses only registered menu categories, picked by the [genre](../../../docs/reference/recipes.md#genres).
     Test: `tests/unit/test_builder.py` `test_the_desktop_entry_starts_the_game_command`, `test_desktop_categories_use_only_registered_names`, `test_the_default_genre_is_simply_a_game`
 15. The AppStream file is well formed whatever the recipe's text holds, and WHEN a recipe has no homepage, THEN it gets the repository's address.
     Test: `tests/unit/test_builder.py` `test_the_metainfo_is_well_formed_for_hostile_prose`, `test_a_recipe_without_a_homepage_gets_the_repository`
@@ -50,11 +52,11 @@ No reference page describes the staged tree or `game.ini` yet, so this spec says
 
 ### Icons
 
-17. WHEN the recipe names an icon in the media that Pillow can read, THEN it is written as PNG files at the sizes [Icons](../../docs/reference/recipes.md#icons) lists, never scaled up past the source but for the smallest.
+17. WHEN the recipe names an icon in the media that Pillow can read, THEN it is written as PNG files at the sizes [Icons](../../../docs/reference/recipes.md#icons) lists, never scaled up past the source but for the smallest.
     Test: `tests/unit/test_builder.py` `test_icons_are_rendered_without_upscaling`, `test_a_tiny_icon_still_gets_the_smallest_size`
 18. WHEN the media gives no icon, THEN the recipe's own `icon.svg` becomes the scalable icon, and with neither the game gets the standard games icon; a missing or unreadable icon, or no Pillow, is not a build failure.
     Test: `tests/unit/test_builder.py` `test_staging_uses_the_recipes_own_svg_when_the_media_has_none`, `test_the_medias_icon_wins_over_the_recipes_svg`, `test_staging_falls_back_to_a_stock_icon`, `test_a_corrupt_png_falls_back_to_the_stock_icon`, `test_without_pillow_the_recipes_svg_is_still_the_icon`
-19. IF a recipe's own icon breaks a rule in [Icons](../../docs/reference/recipes.md#icons), such as holding a script or a link to another file, or being a symbolic link, THEN it is left out with a warning saying why.
+19. IF a recipe's own icon breaks a rule in [Icons](../../../docs/reference/recipes.md#icons), such as holding a script or a link to another file, or being a symbolic link, THEN it is left out with a warning saying why.
     Test: `tests/unit/test_builder.py` `test_a_recipe_icon_that_is_not_a_plain_svg_is_refused_with_a_warning`, `test_an_svg_that_could_run_code_or_reach_another_file_is_refused`, `test_a_recipe_icon_that_is_a_symlink_is_refused`, `test_an_svg_tag_after_the_first_256_bytes_is_refused`
 
 ### Guards
