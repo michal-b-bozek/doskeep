@@ -4,7 +4,6 @@ Direct-ownership map for the root [AGENTS.md](AGENTS.md); it leaves out every pa
 
 | Path | Responsibility |
 | --- | --- |
-| `tests/unit/` | The pytest unit suite |
 | `scripts/` | Repository scripts the mise tasks run: `bump-version` (the release's hook that writes the version into all four homes in one call and dates the newest changelog entries), `changelog` (writes `CHANGELOG.md` at a release) with its template `changelog.tera`, `check-changelog` (the changelog gate), `check-signoff` (the sign-off half of the commit gate) and `shell-files` (the shell scripts to lint) |
 | `docs/` | Documents for people: decision records in `adr/`, what doskeep does now in `reference/` |
 | `changes/` | Working material, one folder per change, finished ones in `done/` |

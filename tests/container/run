@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+# Run one end-to-end suite, tests/container/in-fedora or in-debian, in a
+# fresh container under rootless podman.
+#
+# Usage: run <fedora|debian>
+#
+# DOSKEEP_FEDORA_IMAGE and DOSKEEP_DEBIAN_IMAGE override the images. It runs
+# on a developer's machine or in CI, so it needs bash 4.4 or later and
+# assumes nothing beyond git and podman.
+#
+# The container sees a read-only copy of the checkout, made by
+# copy_checkout, which says what the copy holds.
+#
+# Exit statuses: the body's own (0 passed, 65 doskeep produced a wrong
+# result, 69 the container could not be prepared), 69 when the checkout,
+# podman, the image or the copy could not be used, or 2 for a wrong argument.
+# Any other status from the container passes through, such as 128+n when the
+# suite was killed by signal n.
+set -euo pipefail
+IFS=$'\n\t'
+# cd below must not print a directory or go to one CDPATH finds.
+unset CDPATH
+
+readonly EX_USAGE=2
+readonly EX_UNAVAILABLE=69
+
+# Set by main: the running suite's container, its podman client, and the
+# copy of the checkout the container mounts, which cleanup removes.
+SUITE_CONTAINER=""
+SUITE_CLIENT=""
+SUITE_COPY=""
+
+usage() {
+  printf 'usage: run <fedora|debian>\n' >&2
+  exit "${EX_USAGE}"
+}
+
+say_unavailable() {
+  printf 'run: %s\n' "$1" >&2
+  exit "${EX_UNAVAILABLE}"
+}
+
+# shellcheck disable=SC2329 # the EXIT trap and stop_suite call it
+cleanup() {
+  if [[ -n ${SUITE_COPY} ]]; then
+    rm -rf -- "${SUITE_COPY}"
+  fi
+}
+
+# On Ctrl-C or SIGTERM: stop the podman client and remove the container,
+# whatever the body is doing, remove the copy, then end by the same signal.
+# shellcheck disable=SC2329 # the INT and TERM traps call it
+stop_suite() {
+  local signal="$1"
+  trap - EXIT INT TERM
+  printf '\ninterrupted: removing the suite container %s\n' "${SUITE_CONTAINER}" >&2
+  # A signal just after podman started, before main set SUITE_CLIENT: the
+  # client is the only job. $! could still name copy_checkout's process
+  # substitution.
+  if [[ -z ${SUITE_CLIENT} ]]; then
+    SUITE_CLIENT=$(jobs -p)
+  fi
+  if [[ -n ${SUITE_CLIENT} ]]; then
+    kill -TERM "${SUITE_CLIENT}" 2> /dev/null || true
+  fi
+  if [[ -n ${SUITE_CONTAINER} ]]; then
+    podman rm --force --time 0 "${SUITE_CONTAINER}" > /dev/null 2>&1 || true
+  fi
+  if [[ -n ${SUITE_CLIENT} ]]; then
+    wait "${SUITE_CLIENT}" 2> /dev/null || true
+  fi
+  # Again, for a container podman finished creating after the first rm.
+  if [[ -n ${SUITE_CONTAINER} ]]; then
+    podman rm --force --ignore --time 0 "${SUITE_CONTAINER}" > /dev/null 2>&1 || true
+  fi
+  cleanup
+  kill -s "${signal}" "$$"
+}
+
+# Copy the checkout at $1, as it is in the working tree, into the directory
+# $2, or exit 69: the tracked files and the new files git does not ignore,
+# so a module not yet staged is tested too. Ignored files, such as built
+# packages, the virtual environment and build output, stay out of the
+# container. A tracked file deleted in the working tree is left out. So is
+# an untracked nested repository or worktree, which git lists as one entry
+# ending in /, a submodule, which git lists as one entry that is a
+# directory, and anything special, such as a FIFO. A symbolic link is
+# copied as a link, even a dangling one, so a link to a directory is not a
+# file cp refuses, and a link to a file outside the checkout does not bring
+# that file's content in. The list is NUL-separated, so any path name is
+# read whole.
+copy_checkout() {
+  local repo="$1" dest="$2" file
+  local -a files=()
+  # mapfile cannot see git's status, so wait reads it below.
+  # shellcheck disable=SC2312
+  mapfile -d '' -t files < <(git -C "${repo}" ls-files -z --cached --others --exclude-standard)
+  wait "$!" || say_unavailable "could not list the files of ${repo}"
+  ((${#files[@]} > 0)) || say_unavailable "git lists no files in ${repo}"
+  for file in "${files[@]}"; do
+    # Links and regular files only; the header says what that leaves out.
+    [[ -L ${repo}/${file} || -f ${repo}/${file} ]] || continue
+    if [[ ${file} == */* ]]; then
+      mkdir -p -- "${dest}/${file%/*}" ||
+        say_unavailable "could not copy the checkout to ${dest}"
+    fi
+    cp -P -p -- "${repo}/${file}" "${dest}/${file}" ||
+      say_unavailable "could not copy ${file} to ${dest}"
+  done
+}
+
+check_podman() {
+  command -v podman > /dev/null 2>&1 || say_unavailable "podman is not installed"
+  local rootless
+  # podman's own error, on standard error, says why it cannot run.
+  rootless=$(podman info --format '{{.Host.Security.Rootless}}') ||
+    say_unavailable "podman info failed; its error is above"
+  if [[ ${rootless} != true ]]; then
+    say_unavailable "this suite runs under rootless podman; run it as a normal user"
+  fi
+}
+
+main() {
+  # mapfile -d and wait on a process substitution came in bash 4.4.
+  if ((BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4))); then
+    say_unavailable "this driver needs bash 4.4 or later; this is bash ${BASH_VERSION}"
+  fi
+  (($# == 1)) || usage
+  local image body
+  case "$1" in
+    fedora)
+      image="${DOSKEEP_FEDORA_IMAGE:-registry.fedoraproject.org/fedora:43}"
+      body=in-fedora
+      ;;
+    debian)
+      image="${DOSKEEP_DEBIAN_IMAGE:-docker.io/library/debian:13}"
+      body=in-debian
+      ;;
+    *) usage ;;
+  esac
+
+  # The directory this script is in, or . when it was run by a bare name.
+  local here="${BASH_SOURCE[0]%/*}" repo
+  if [[ ${here} == "${BASH_SOURCE[0]}" ]]; then
+    here=.
+  fi
+  repo=$(cd -- "${here}/../.." && pwd -P) ||
+    say_unavailable "could not find the checkout from ${here}"
+
+  check_podman
+
+  trap cleanup EXIT
+  SUITE_COPY=$(mktemp -d "${TMPDIR:-/tmp}/doskeep-e2e-src.XXXXXX") ||
+    say_unavailable "could not make a directory for the copy of the checkout"
+  # An absolute path, so podman never reads a relative TMPDIR's copy as the
+  # name of a volume.
+  local copy
+  copy=$(cd -- "${SUITE_COPY}" && pwd -P) ||
+    say_unavailable "could not find the copy of the checkout at ${SUITE_COPY}"
+  SUITE_COPY="${copy}"
+  # podman splits --volume on : and on the , of its options.
+  if [[ ${SUITE_COPY} == *[:,]* ]]; then
+    say_unavailable "the copy's path ${SUITE_COPY} holds : or , which podman cannot mount; set TMPDIR to a directory without them"
+  fi
+  copy_checkout "${repo}" "${SUITE_COPY}"
+
+  printf '== doskeep end-to-end suite in %s ==\n' "${image}"
+  # --pull=newer: test the current release, not whichever copy of the image
+  # was pulled first.
+  # :ro,Z mounts the copy read-only, with a SELinux label private to this
+  # container; it never switches SELinux off. Only the copy is relabelled,
+  # never the checkout, so its untracked files keep their own labels. The
+  # body and lib.sh beside it run from that mount.
+  # --init: bash is not PID 1, so a signal reaches it and its children are
+  # reaped. podman runs in the background and is waited for, because wait
+  # returns on a trapped signal at once, where a foreground podman would
+  # hold the trap until the suite ended.
+  # The name ends with the copy's unique mktemp suffix. --replace: the name
+  # is private to this driver, so a container left by a killed run with the
+  # same name is removed rather than refused.
+  SUITE_CONTAINER="doskeep-e2e-${body}-${SUITE_COPY##*.}"
+  trap 'stop_suite INT' INT
+  trap 'stop_suite TERM' TERM
+  podman run --rm --init --pull=newer --replace --name "${SUITE_CONTAINER}" \
+    --volume "${SUITE_COPY}:/src:ro,Z" \
+    "${image}" bash "/src/tests/container/${body}" &
+  SUITE_CLIENT=$!
+  local status=0
+  wait "${SUITE_CLIENT}" || status=$?
+  trap - INT TERM
+  # The body maps its own failures to 65 or 69, so 125 to 127 can only be
+  # podman's: no image, no runtime, no command.
+  if ((status >= 125 && status <= 127)); then
+    say_unavailable "podman could not run the suite (status ${status})"
+  fi
+  exit "${status}"
+}
+
+main "$@"

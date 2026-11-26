@@ -93,12 +93,23 @@ description = "Type-check the package and tests with basedpyright"
 run = "uv run --locked basedpyright"
 
 [tasks.test]
-description = "Every test suite in check"
-depends = ["test:*"]
+description = "The tests check runs: the unit suite"
+depends = ["test:unit"]
 
 [tasks."test:unit"]
 description = "The pytest unit suite"
 run = "uv run --locked pytest"
+
+# The container suites need rootless podman, the network and minutes, so
+# check leaves them out.
+
+[tasks."test:container"]
+description = "Build, install and run doskeep and a synthetic game in Fedora 43 (podman)"
+run = "tests/container/run fedora"
+
+[tasks."test:container:deb"]
+description = "Build, install and run doskeep and a synthetic game in Debian 13 (podman)"
+run = "tests/container/run debian"
 
 [tasks."changelog:check"]
 description = "Render a changelog from a throwaway repository and check its sections"

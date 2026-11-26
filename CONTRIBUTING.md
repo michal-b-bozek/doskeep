@@ -55,6 +55,21 @@ This runs every gate, as CI does.
 
 `mise run format:fix` rewrites the files the format checks would change.
 
+### Container suites
+
+```sh
+mise run test:container
+mise run test:container:deb
+```
+
+Each suite builds doskeep's own packages in a fresh Fedora 43 or Debian 13 container, with rootless podman, and installs them.
+It then builds and installs made-up games with the installed `doskeep`, and checks the result.
+The Fedora suite also runs DOSBox Staging with no window, under `SDL_VIDEODRIVER=offscreen`.
+The suites need the network and take a few minutes, so `check` leaves them out.
+Run them after a change to packaging, the launcher or the DOSBox settings.
+
+Whether a game plays is checked by hand on a desktop, because nothing looks at what DOSBox draws.
+
 ### Optional git hooks
 
 ```sh

@@ -1,0 +1,382 @@
+#!/usr/bin/env bash
+# The Debian end-to-end suite, run inside a Debian container by `run debian`.
+#
+# The twin of in-fedora, with the same steps and numbers. It builds
+# doskeep's own debs from the checkout, installs them, and with the
+# installed doskeep builds and installs two synthetic games: a tree game from
+# a zip and a disc game from an ISO image, both made here and holding only
+# small DOS batch files. Then it checks the installed files and metadata,
+# the launcher's command lines and first-run seeding under a test HOME.
+#
+# Debian 13 packages no DOSBox Staging, and its dosbox 0.74 has neither the
+# --noprimaryconf and --nolocalconf flags doskeep-run passes nor Staging's
+# settings. So the two real DOSBox sessions (steps 15 and 16) are skipped
+# here, and step 17 checks that `doskeep validate` says the DOSBox settings
+# went unchecked, while still failing on what the text alone shows.
+#
+# It assumes Debian's tools and GNU coreutils, so it runs only inside the
+# container.
+#
+# Exit statuses: 0 when every check passed, 69 when the environment could
+# not be prepared, 65 when doskeep produced a wrong result.
+set -euo pipefail
+IFS=$'\n\t'
+
+readonly SUITE_OS=debian
+readonly SUITE_RUNNER="run debian"
+readonly SUITE_MARKER=debian/control
+# root's PATH lacks /usr/games, which a player's login PATH has; step 10
+# checks that, and the game commands run with it.
+readonly PLAYER_PATH="/usr/local/bin:/usr/bin:/bin:/usr/games"
+# The directory this script is in, or . when it was run by a bare name.
+HERE="${BASH_SOURCE[0]%/*}"
+if [[ ${HERE} == "${BASH_SOURCE[0]}" ]]; then
+  HERE=.
+fi
+readonly HERE
+# shellcheck source=SCRIPTDIR/lib.sh
+source "${HERE}/lib.sh"
+
+# Debian Policy 11.11 puts games in /usr/games.
+readonly BINDIR=/usr/games
+
+export DEBIAN_FRONTEND=noninteractive
+
+step_dependencies() {
+  say "1. installing the build dependencies"
+  # build-essential, because every Debian source package needs it without
+  # saying so, and dpkg-buildpackage checks for it.
+  if ! {
+    apt-get -qq update &&
+      apt-get -qq -y install --no-install-recommends build-essential make tar \
+        gzip findutils
+  } > "${LOG}" 2>&1; then
+    fail_with_log "could not install the build tools" "${EX_UNAVAILABLE}"
+  fi
+  # Build-Depends come from debian/control itself, so a missing one fails
+  # the build below rather than hiding behind this list.
+  if ! apt-get -qq -y build-dep --no-install-recommends /src > "${LOG}" 2>&1; then
+    fail_with_log "could not install debian/control's Build-Depends" "${EX_UNAVAILABLE}"
+  fi
+  # What the suite itself uses: the media tools, the metadata validators and
+  # man, whose formatter needs col from bsdextrautils.
+  if ! apt-get -qq -y install --no-install-recommends xorriso zip man-db \
+    groff-base bsdextrautils desktop-file-utils appstream > "${LOG}" 2>&1; then
+    fail_with_log "could not install the test tools" "${EX_UNAVAILABLE}"
+  fi
+  local candidate
+  candidate=$(apt-cache policy dosbox-staging | sed -n 's/^ *Candidate: //p')
+  note "dosbox-staging candidate: ${candidate:-none}"
+}
+
+step_build_doskeep() {
+  say "3. building doskeep's own debs"
+  if ! make -C "${WORK}" deb > "${LOG}" 2>&1; then
+    fail_with_log "make deb failed"
+  fi
+  local debs
+  debs=$(find "${WORK}/build/DEBS" -name '*.deb' -printf '%f\n' | sort)
+  printf '%s\n' "${debs}" | indent
+  expect "${debs}" "doskeep_0" "make deb did not build doskeep"
+  expect "${debs}" "doskeep-runtime_0" "make deb did not build doskeep-runtime"
+  # dpkg-buildpackage writes beside the clone; make deb moves all of it in.
+  local left kept
+  left=$(find "${WORK%/*}" -maxdepth 1 -type f -printf '%f\n')
+  [[ -z ${left} ]] || fail "make deb left files outside the clone: ${left}"
+  kept=$(find "${WORK}/build/DEBS" -name '*.buildinfo' -printf '%f\n')
+  expect "${kept}" ".buildinfo" "make deb did not keep its .buildinfo in build/DEBS"
+}
+
+step_install_doskeep() {
+  say "4. installing doskeep's own debs"
+  # apt, not dpkg -i, so the runtime's Depends on python3-typer and
+  # python3-yaml come from Debian.
+  if ! apt-get -qq -y install --no-install-recommends \
+    "${WORK}"/build/DEBS/doskeep*.deb > "${LOG}" 2>&1; then
+    fail_with_log "could not install doskeep's debs"
+  fi
+  command -v doskeep > /dev/null || fail "doskeep is not on PATH"
+  command -v doskeep-run > /dev/null || fail "doskeep-run is not on PATH"
+  [[ -f ${SHARE}/base.conf ]] || fail "${SHARE}/base.conf is missing"
+  local recipe profile
+  for recipe in "${WORK}"/recipes/*/recipe.yaml "${WORK}"/recipes/*/icon.svg; do
+    recipe=${recipe#"${WORK}"/recipes/}
+    [[ -f "${SHARE}/recipes/${recipe}" ]] || fail "${recipe} is not installed"
+  done
+  for profile in "${WORK}"/data/profiles/*.conf; do
+    [[ -f "${SHARE}/profiles/${profile##*/}" ]] || fail "${profile##*/} is not installed"
+  done
+  local runtime recommends
+  runtime=$(dpkg -L doskeep-runtime)
+  expect "${runtime}" "/usr/bin/doskeep-run" "doskeep-runtime lacks doskeep-run"
+  expect "${runtime}" "${SHARE}/base.conf" "doskeep-runtime lacks base.conf"
+  if grep -qx "/usr/bin/doskeep" <<< "${runtime}"; then
+    fail "the build kit's doskeep command is in doskeep-runtime"
+  fi
+  # Debian 13 has no dosbox-staging to depend on, so the runtime recommends
+  # it; a runtime that asked for nothing would leave players without DOSBox.
+  recommends=$(dpkg-query -W -f '${Recommends}' doskeep-runtime)
+  grep -qE '(^|, )dosbox-staging \(>= 0\.82\)(,|$)' <<< "${recommends}" ||
+    fail "doskeep-runtime does not recommend DOSBox Staging 0.82: ${recommends}"
+  doskeep --help > /dev/null || fail "doskeep --help failed"
+  dpkg-query -W doskeep doskeep-runtime | indent
+}
+
+step_build_games() {
+  say "8. building the game packages with the installed doskeep"
+  local id media built
+  for id in treegame discgame; do
+    media="${MEDIA}/treegame.zip"
+    if [[ ${id} == discgame ]]; then
+      media="${MEDIA}/discgame.iso"
+    fi
+    # No --format: on Debian the default must be deb.
+    built=$(cd /tmp && DOSKEEP_RECIPE_DIR="${RECIPES}" doskeep build "${id}" \
+      --source "${media}" --outdir "${OUT}" 2> "${LOG}") ||
+      fail_with_log "doskeep build ${id} failed"
+    printf '%s\n' "${built}" | indent
+    expect "${built}" "Built ${OUT}/doskeep-game-${id}_" "the build did not name its package"
+    expect "${built}" "Install with: sudo apt install ${OUT}/doskeep-game-${id}_" \
+      "the build did not give the apt command"
+    expect "${built}" "Then play: doskeep-${id}" "the build did not name the game's command"
+  done
+  local count
+  count=$(find "${OUT}" -maxdepth 1 -name '*.deb' -printf '.' | wc -c)
+  ((count == 2)) || fail "expected two game debs, found ${count}"
+}
+
+step_package_metadata() {
+  say "9. the game packages' metadata"
+  local id deb_file field want got contents path owners copyright version
+  # A game package needs a runtime at least as new as the kit that built it.
+  version=$(dpkg-query -W -f '${Version}' doskeep) || fail "dpkg cannot read doskeep's version"
+  for id in treegame discgame; do
+    deb_file=$(find "${OUT}" -maxdepth 1 -name "doskeep-game-${id}_*_all.deb" -print -quit)
+    [[ -n ${deb_file} ]] || fail "no architecture-independent deb for ${id}"
+    for field in Package Architecture Section Depends Homepage; do
+      case "${field}" in
+        Package) want="doskeep-game-${id}" ;;
+        Architecture) want=all ;;
+        Section) want=games ;;
+        Depends) want="doskeep-runtime (>= ${version})" ;;
+        Homepage) want=https://github.com/michal-b-bozek/doskeep ;;
+        *) unavailable "no expected value for ${field}" ;;
+      esac
+      got=$(dpkg-deb -f "${deb_file}" "${field}") || fail "${id}: no ${field} field"
+      [[ ${got} == "${want}" ]] || fail "${id}: ${field} is ${got}, not ${want}"
+    done
+    note "${id}: doskeep-game-${id}, all, games, depends on doskeep-runtime (>= ${version})"
+    contents=$(dpkg-deb -c "${deb_file}")
+    for path in "${BINDIR}/doskeep-${id}" "/usr/share/man/man6/doskeep-${id}.6.gz" \
+      "${SHARE}/games/${id}/game.ini" "${SHARE}/games/${id}/dosbox.conf" \
+      "/usr/share/doc/doskeep-game-${id}/copyright"; do
+      expect "${contents}" ".${path}" "${id} lacks ${path}"
+    done
+    owners=$(awk '{print $2}' <<< "${contents}" | sort -u)
+    [[ ${owners} == root/root ]] || fail "${id}: files are owned by ${owners}, not root/root"
+    copyright="${SCRATCH}/${id}-unpacked"
+    dpkg-deb -x "${deb_file}" "${copyright}" || fail "${id}: dpkg-deb cannot unpack it"
+    grep -qF 'LicenseRef-Proprietary-Game-Data' \
+      "${copyright}/usr/share/doc/doskeep-game-${id}/copyright" ||
+      fail "${id}: the copyright file does not mark the game data proprietary"
+  done
+  # The Fedora suite's macro check, where nothing expands: every value
+  # comes out exactly as written.
+  local macro_deb
+  macro_deb=$(build_macro_game)
+  [[ -n ${macro_deb} ]] || fail "the macro game built no deb"
+  got=$(dpkg-deb -f "${macro_deb}" Homepage)
+  [[ ${got} == "${MACRO_HOMEPAGE}" ]] || fail "the macro game's Homepage is ${got}"
+  got=$(dpkg-deb -f "${macro_deb}" Maintainer)
+  [[ ${got} == "${MACRO_PACKAGER}" ]] || fail "the macro game's Maintainer is ${got}"
+  got=$(dpkg-deb -f "${macro_deb}" Description)
+  [[ ${got%%$'\n'*} == "Macros ${MACRO_TEXT}" ]] ||
+    fail "the macro game's Description starts ${got%%$'\n'*}"
+  expect "${got}" "Kept as written: ${MACRO_TEXT}" "the macro game's description changed"
+  note "macros in the homepage, packager, summary and description stay as written"
+
+  # A shipped recipe's icon is MIT, with a stanza of its own in copyright.
+  local icon_deb icon_copyright
+  icon_deb=$(build_icon_game)
+  [[ -n ${icon_deb} ]] || fail "the icon game built no deb"
+  dpkg-deb -x "${icon_deb}" "${SCRATCH}/icongame-unpacked" ||
+    fail "the icon game: dpkg-deb cannot unpack it"
+  [[ -f ${SCRATCH}/icongame-unpacked/usr/share/icons/hicolor/scalable/apps/doskeep-icongame.svg ]] ||
+    fail "the icon game lacks its recipe's icon"
+  icon_copyright=$(< "${SCRATCH}/icongame-unpacked/usr/share/doc/doskeep-game-icongame/copyright")
+  for want in 'Files: usr/share/icons/hicolor/scalable/apps/doskeep-icongame.svg' \
+    'License: MIT' ' Permission is hereby granted, free of charge, to any person obtaining a copy'; do
+    expect "${icon_copyright}" "${want}" "the icon game's copyright lacks the MIT stanza"
+  done
+  note "a shipped recipe's icon has an MIT stanza in copyright"
+}
+
+step_install_games() {
+  say "10. installing the game packages"
+  if ! apt-get -qq -y install --no-install-recommends \
+    "${OUT}"/doskeep-game-*.deb > "${LOG}" 2>&1; then
+    fail_with_log "could not install the game packages"
+  fi
+  local id
+  for id in treegame discgame; do
+    [[ -x ${BINDIR}/doskeep-${id} ]] || fail "${BINDIR}/doskeep-${id} is missing"
+    grep -qF "doskeep-run ${id}" "${BINDIR}/doskeep-${id}" ||
+      fail "doskeep-${id} does not run doskeep-run ${id}"
+    [[ -f ${SHARE}/games/${id}/game.ini ]] || fail "${id}: game.ini is missing"
+    [[ -f ${SHARE}/games/${id}/dosbox.conf ]] || fail "${id}: dosbox.conf is missing"
+    dpkg -L "doskeep-game-${id}" | grep -qx "${SHARE}/games/${id}/game.ini" ||
+      fail "dpkg does not own ${id}'s game.ini"
+  done
+  [[ -f ${SHARE}/games/treegame/data/GAME.BAT ]] || fail "the tree game's files are missing"
+  [[ -f ${SHARE}/games/discgame/media/discgame.iso ]] || fail "the disc image is missing"
+  grep -qx 'oplmode = dualopl2' "${SHARE}/games/discgame/dosbox.conf" ||
+    fail "the dualopl2 profile was not composed into the disc game's config"
+  grep -qx 'cpu_cycles = 10000' "${SHARE}/games/treegame/dosbox.conf" ||
+    fail "the tree game's own settings were not composed into its config"
+  grep -qx 'cpu_cycles_protected = auto' "${SHARE}/games/treegame/dosbox.conf" ||
+    fail "the tree game's protected-mode speed was not composed into its config"
+  # A player's login PATH has /usr/games; root's does not.
+  id doskeep-player > /dev/null 2>&1 || useradd --create-home doskeep-player ||
+    fail "cannot create the player account"
+  local where
+  where=$(su - doskeep-player -c 'doskeep-treegame --where' 2> "${LOG}") ||
+    fail_with_log "a player cannot run doskeep-treegame from a login shell"
+  [[ ${where} == /home/doskeep-player/.local/share/doskeep/treegame/c ]] ||
+    fail "a player's doskeep-treegame --where printed ${where}"
+  note "commands, game.ini, configs, data and image in place; ${BINDIR} on a player's PATH"
+}
+
+step_desktop_metadata() {
+  say "11. desktop entry, AppStream metadata and man page"
+  local id desktop metainfo
+  for id in treegame discgame; do
+    desktop="/usr/share/applications/doskeep-${id}.desktop"
+    metainfo="/usr/share/metainfo/io.github.michal_b_bozek.doskeep.${id}.metainfo.xml"
+    [[ -f ${desktop} ]] || fail "${desktop} is missing"
+    [[ -f ${metainfo} ]] || fail "${metainfo} is missing"
+    desktop-file-validate "${desktop}" || fail "${desktop} does not validate"
+    # A menu launch has no login PATH, so the entry names the full path.
+    grep -qx "Exec=${BINDIR}/doskeep-${id}" "${desktop}" ||
+      fail "${desktop} does not run ${BINDIR}/doskeep-${id}"
+    appstreamcli validate --no-net "${metainfo}" > "${LOG}" 2>&1 ||
+      fail_with_log "${metainfo} does not validate"
+    grep -qF "<launchable type=\"desktop-id\">doskeep-${id}.desktop</launchable>" \
+      "${metainfo}" || fail "${metainfo} does not name the desktop entry"
+    compgen -G "/usr/share/man/man6/doskeep-${id}.6*" > /dev/null ||
+      fail "the man page of doskeep-${id} is missing"
+    man -w "doskeep-${id}" > /dev/null 2>&1 || fail "man cannot find doskeep-${id}(6)"
+  done
+  local page
+  page=$(MANPAGER=cat MANWIDTH=80 man 6 doskeep-treegame 2> "${LOG}") ||
+    fail_with_log "man doskeep-treegame failed"
+  expect "${page}" "doskeep-treegame" "the man page does not name its command"
+  note "both games validate"
+}
+
+step_install_marker() {
+  say "14. an installer that leaves no marker is reported"
+  local c_disc="${TEST_HOME}/.local/share/doskeep/discgame/c"
+  local err
+  if err=$("${PLAYER[@]}" DOSKEEP_DOSBOX=/bin/true doskeep-discgame 2>&1); then
+    fail "a launch whose installer left nothing behind succeeded"
+  fi
+  printf '%s\n' "${err}" | indent
+  expect "${err}" 'DISCGAME\PLAY.BAT' "the failure does not name the marker"
+  expect "${err}" "run with --install to try again" "the failure does not name --install"
+  [[ -d ${c_disc} ]] || fail "the disc game's C: drive was not made"
+  local seeded
+  seeded=$(find "${c_disc}" -mindepth 1 -print -quit)
+  if [[ -n ${seeded} ]]; then
+    fail "a disc game's C: drive was seeded"
+  fi
+  # Without a DOSBox to run the installer, its marker is written by hand;
+  # the marker alone moves the game from installing to playing.
+  dos_file "${c_disc}/DISCGAME/PLAY.BAT" '@echo off'
+  local out
+  out=$(dry_run discgame)
+  expect "${out}" "phase: play" "the marker is present but the game still installs"
+  expect "${out}" 'CD \DISCGAME' "the disc game does not change to its directory"
+  expect "${out}" "CALL PLAY.BAT" "the disc game's program is not called"
+  out=$(dry_run discgame --install)
+  expect "${out}" "phase: install" "--install does not rerun the installer"
+  [[ -f ${c_disc}/DISCGAME/PLAY.BAT ]] || fail "--install --dry-run touched the C: drive"
+  note "no marker fails; a marker moves the game to playing; --install installs again"
+}
+
+step_headless_skipped() {
+  say "15 and 16. real headless DOSBox sessions: skipped"
+  note "Debian 13 packages no dosbox-staging, and its dosbox 0.74 lacks the"
+  note "--noprimaryconf and --nolocalconf flags doskeep-run passes; the Fedora"
+  note "suite runs both sessions."
+}
+
+step_validate() {
+  say "17. doskeep validate without DOSBox"
+  if command -v dosbox > /dev/null 2>&1; then
+    unavailable "a dosbox is installed, so the unchecked path cannot be seen"
+  fi
+  local out
+  out=$(cd /tmp && doskeep validate dune dune2 polanie 2> "${LOG}") ||
+    fail_with_log "the shipped recipes do not validate: ${out}"
+  printf '%s\n' "${out}" | indent
+  expect "${out}" "ok   ${SHARE}/base.conf  (DOSBox settings unchecked)" \
+    "base.conf was not reported as unchecked"
+  local id
+  for id in dune dune2 polanie; do
+    expect "${out}" "ok   ${id} " "${id} did not validate"
+  done
+  local unchecked
+  unchecked=$(grep -c 'unchecked' <<< "${out}" || true)
+  ((unchecked == 4)) || fail "expected four unchecked lines, found ${unchecked}"
+  grep -qF 'DOSBox settings unchecked' "${LOG}" ||
+    fail "validate did not warn that DOSBox could not be asked"
+  out=$(cd /tmp && DOSKEEP_RECIPE_DIR="${RECIPES}" doskeep validate treegame discgame 2>&1) ||
+    fail "the synthetic recipes do not validate: ${out}"
+  expect_static_fault
+}
+
+step_other_format() {
+  say "18. asking for the other format says what to install"
+  if command -v rpmbuild > /dev/null 2>&1; then
+    unavailable "rpmbuild is installed, so the missing-tool message cannot be seen"
+  fi
+  local out
+  if out=$(cd /tmp && DOSKEEP_RECIPE_DIR="${RECIPES}" doskeep build treegame \
+    --format rpm --source "${MEDIA}/treegame.zip" --outdir "${SCRATCH}/other" 2>&1); then
+    fail "--format rpm succeeded without rpmbuild"
+  fi
+  printf '%s\n' "${out}" | indent
+  expect "${out}" "rpm-build" "the failure does not name the rpm-build package"
+  # A plain assignment, not an if condition, so a find failure, such as an
+  # unreadable leftover, reaches the ERR trap rather than passing as empty.
+  if [[ -e ${SCRATCH}/other ]]; then
+    local left
+    left=$(find "${SCRATCH}/other" -mindepth 1 -print -quit)
+    [[ -z ${left} ]] || fail "a refused build wrote something"
+  fi
+}
+
+main() {
+  install_traps
+  step_preflight
+  step_dependencies
+  step_copy_tree
+  step_build_doskeep
+  step_install_doskeep
+  step_list
+  step_media
+  step_inspect
+  step_build_games
+  step_package_metadata
+  step_install_games
+  step_desktop_metadata
+  step_dry_runs
+  step_seeding
+  step_install_marker
+  step_headless_skipped
+  step_validate
+  step_other_format
+  printf '\nALL CHECKS PASSED\n'
+}
+
+main "$@"

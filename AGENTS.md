@@ -35,6 +35,7 @@ A lower `AGENTS.md` adds or narrows rules for its own paths and never weakens on
 | The detail of a file, command or setting that users or scripts rely on, in the same commit as the behaviour | `docs/reference/` | [ADR 2](docs/adr/0002-where-each-kind-of-text-lives.md) |
 | A change's spec, test plan or research, in a folder `YYYY-MM-DD-short-title/`; moved to `done/` once a test or a recorded check by hand covers each criterion | `changes/` | [changes/README.md](changes/README.md) |
 | Python code: the two commands, the recipe loader, the builder, the package formats, the launcher | `src/doskeep/AGENTS.md` | [docs/reference/](docs/reference/README.md) |
+| Unit tests and the container suites | `tests/AGENTS.md` | [CONTRIBUTING.md](CONTRIBUTING.md#container-suites) |
 | Adding or correcting a game recipe | `recipes/AGENTS.md` | [docs/reference/recipes.md](docs/reference/recipes.md) |
 | The base DOSBox config and the named profiles | `data/AGENTS.md` | [ADR 15](docs/adr/0015-name-dosbox-profiles-composed-at-build-time.md) |
 | The RPM spec for doskeep itself | `doskeep.spec` | [ADR 16](docs/adr/0016-take-runtime-dependencies-from-the-distributions.md) |
@@ -50,6 +51,7 @@ mise is the task runner.
 Use `mise run …` rather than the tools it pins, and run `mise tasks` before you invent a command.
 
 - **Verification:** `mise run check` runs every gate, as CI does.
+  After a change to packaging, the launcher or the DOSBox settings, also run `mise run test:container` and `mise run test:container:deb`.
 - **Trust:** after a change to `mise.toml`, run `mise trust`.
 - **Per-commit checks:** check commits out one by one in a separate `git worktree` and run `mise run check` there.
 - **Markdown:** one sentence per line, never wrapped.
