@@ -1,16 +1,18 @@
 # The doskeep command
 
-`doskeep` is the command that builds game packages and helps a person write recipes: `build`, `inspect`, `validate` and `list`.
-It is a thin adapter over the library, like `doskeep-run`, and offers no way to download media ([ADR 13](../../docs/adr/0013-doskeep-never-uses-the-network-it-packages-only-media-you-supply.md)).
+Implemented 2026-11-26; not maintained: the code and its tests are current.
 
-The pull request that builds it adds the `doskeep` sections to [the commands reference](../../docs/reference/commands.md), adds a Drafts section to [the recipe reference](../../docs/reference/recipes.md), and adds `src/doskeep/AGENTS.md`.
+`doskeep` is the command that builds game packages and helps a person write recipes: `build`, `inspect`, `validate` and `list`.
+It is a thin adapter over the library, like `doskeep-run`, and offers no way to download media ([ADR 13](../../../docs/adr/0013-doskeep-never-uses-the-network-it-packages-only-media-you-supply.md)).
+
+The pull request that builds it adds the `doskeep` sections to [the commands reference](../../../docs/reference/commands.md), adds a Drafts section to [the recipe reference](../../../docs/reference/recipes.md), and adds `src/doskeep/AGENTS.md`.
 The criteria point to those sections for the rules.
 
 ## Acceptance criteria
 
 ### build
 
-1. `doskeep build RECIPE --source MEDIA` behaves as the `doskeep build` section of the commands reference says, edited with the code.
+1. `doskeep build RECIPE --source MEDIA` behaves as [doskeep build](../../../docs/reference/commands.md#doskeep-build) says, edited with the code.
    WHEN it succeeds, THEN it prints the package, the command that installs it and the command that plays the game.
    Test: `tests/unit/test_cli.py` `test_build_prints_the_package_and_how_to_install_and_play_it`, `test_build_takes_the_format_and_the_directory`, `test_build_uses_the_profile_directory`
 2. `--source` is the only way to supply media.
@@ -25,7 +27,7 @@ The criteria point to those sections for the rules.
 
 ### inspect
 
-6. `doskeep inspect MEDIA` reports what the media holds, as the `doskeep inspect` section says: the files and their size, the disc images, the programs as candidates for `run.exec` and, beside a disc image, `install.exec`, and the names at the top level.
+6. `doskeep inspect MEDIA` reports what the media holds, as [doskeep inspect](../../../docs/reference/commands.md#doskeep-inspect) says: the files and their size, the disc images, the programs as candidates for `run.exec` and, beside a disc image, `install.exec`, and the names at the top level.
    Test: `tests/unit/test_cli.py` `test_inspect_reports_discs_programs_and_the_top_level`, `test_inspect_offers_only_run_exec_without_a_disc_image`, `test_inspect_says_how_many_top_level_entries_it_left_out`, `test_inspect_counts_a_single_file_in_the_singular`; `tests/unit/test_builder.py` `test_survey_separates_disc_images_from_programs`, `test_survey_records_every_size_and_directory`
 7. IF a name in the media holds a line break or a control character, or cannot be encoded, THEN it is shown with a replacement character, so it cannot fake a line of the report.
    Test: `tests/unit/test_cli.py` `test_a_media_name_cannot_write_lines_into_the_report`, `test_inspect_survives_names_it_cannot_encode`
@@ -36,7 +38,7 @@ The criteria point to those sections for the rules.
 
 ### Drafts
 
-10. WHEN `--draft` is given, THEN `inspect` prints only a recipe skeleton, which names the recipe and marks what it cannot know as the Drafts section of the recipe reference says.
+10. WHEN `--draft` is given, THEN `inspect` prints only a recipe skeleton, which names the recipe and marks what it cannot know as [Drafts](../../../docs/reference/recipes.md#drafts) says.
     Test: `tests/unit/test_cli.py` `test_draft_prints_only_the_recipe`; `tests/unit/test_builder.py` `test_a_tree_draft_loads_once_its_todos_are_filled`, `test_a_drafted_id_drops_the_whole_media_suffix`, `test_a_disc_draft_asks_for_the_installer_marker_and_program`, `test_a_draft_invents_nothing_about_the_game`
 11. IF a name in the media would break the draft's YAML, THEN the draft quotes it or leaves it out, so a name cannot add keys to the recipe.
     Test: `tests/unit/test_builder.py` `test_the_media_name_cannot_inject_keys_into_the_draft`, `test_a_name_that_cannot_be_written_is_not_drafted`, `test_a_drafted_id_stays_a_string`
@@ -45,11 +47,11 @@ The criteria point to those sections for the rules.
 
 ### validate
 
-13. `doskeep validate RECIPE...` checks the base config, then each recipe's composed DOSBox settings, against the installed DOSBox, as the `doskeep validate` section says, and checks every recipe named even after one fails.
+13. `doskeep validate RECIPE...` checks the base config, then each recipe's composed DOSBox settings, against the installed DOSBox, as [doskeep validate](../../../docs/reference/commands.md#doskeep-validate) says, and checks every recipe named even after one fails.
     Test: `tests/unit/test_cli.py` `test_validate_checks_every_recipe_and_the_base_conf`, `test_a_recipe_that_does_not_load_fails_once_and_the_rest_still_run`, `test_validate_reads_a_checkouts_base_conf`
 14. IF a config holds a setting, value or section DOSBox rejects, or a fault in its text the section lists, THEN that config fails, naming its file, or the profile the fault is in, and the exit status is 1.
     Test: `tests/unit/test_cli.py` `test_validate_fails_on_a_setting_dosbox_rejects_and_names_its_file`, `test_validate_reports_a_profile_that_does_not_exist`; `tests/unit/test_lint.py` `test_lint_names_unknown_settings_and_where_they_are`, `test_lint_reads_rejected_values_and_where_they_came_from`, `test_a_profile_fault_names_the_profile`, `test_static_problems_need_no_dosbox`
-15. IF a config sets `cycles` under `[cpu]`, THEN it fails, naming the line and saying what to write instead, as the `cycles` section's table gives.
+15. IF a config sets `cycles` under `[cpu]`, THEN it fails, naming the line and saying what to write instead, as the table in [`cycles`](../../../docs/reference/commands.md#cycles) gives.
     Test: `tests/unit/test_cli.py` `test_validate_fails_on_cycles_and_names_the_settings_that_replace_it`; `tests/unit/test_lint.py` `test_cycles_in_the_cpu_section_fails_saying_what_replaces_it`, `test_cycles_beside_cpu_cycles_is_one_failure_naming_what_it_hides`, `test_cycles_beside_only_cpu_cycles_protected_still_says_what_to_write`
 16. WHEN a setting or value is only renamed, THEN `validate` warns and does not fail.
     Test: `tests/unit/test_cli.py` `test_validate_warns_about_renamed_settings_without_failing`; `tests/unit/test_lint.py` `test_lint_reports_renamed_settings_and_values`
@@ -69,7 +71,7 @@ The criteria point to those sections for the rules.
 
 ### Output
 
-21. Results go to standard output, and log messages and errors to standard error, as the Output and exit statuses section says; the help is plain text and offers no shell completion.
+21. Results go to standard output, and log messages and errors to standard error, as [Output and exit statuses](../../../docs/reference/commands.md#output-and-exit-statuses) says; the help is plain text and offers no shell completion.
     Test: `tests/unit/test_cli.py` `test_verbose_shows_info_on_stderr_and_keeps_stdout_for_results`, `test_help_is_plain_and_offers_no_completion`
 22. IF a setting is bad, THEN `doskeep` fails with one line naming the variable before anything happens; IF an error is unexpected, THEN it is one line with status 1, and `--verbose` adds the traceback.
     Test: `tests/unit/test_cli.py` `test_a_bad_setting_is_one_line_naming_the_variable`, `test_a_bad_log_level_fails_before_anything_happens`, `test_an_unexpected_error_in_doskeep_is_one_line_and_status_1`, `test_verbose_shows_the_traceback_of_an_error_before_logging`
