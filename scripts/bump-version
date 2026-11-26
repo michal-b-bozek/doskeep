@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Write a new version into all four of its homes, the release's pre-bump
+# hook.
+#
+# The version must be plain X.Y.Z, digits only, as cog bump --auto gives
+# it: a pre-release such as 1.0.0-rc.1 is not a valid rpm Version and
+# would make a native deb with a revision.
+#
+# It needs GNU sed and GNU date, as releases are made on Linux.
+#
+# Usage: bump-version <version>
+# The homes are named relative to the working directory, the checkout's
+# top when cog runs the hook.
+#
+# Exit statuses: 0 written, 2 for a wrong argument or a version that is not
+# plain X.Y.Z, 66 when a home is missing, 69 when GNU sed is missing, or 70
+# when a home's version line did not take the new version.
+set -euo pipefail
+IFS=$'\n\t'
+
+readonly EX_USAGE=2
+readonly EX_NOINPUT=66
+readonly EX_UNAVAILABLE=69
+readonly EX_SOFTWARE=70
+# The four files that state the version.
+readonly HOMES=(pyproject.toml doskeep.spec Makefile debian/changelog)
+
+# Exit 70, naming the home $1, unless its version line, the line the writes
+# below match, now holds the version $2.
+check_written() {
+  local home="$1" version="$2" first
+  case "${home}" in
+    pyproject.toml) grep -qxF -- "version = \"${version}\"" "${home}" && return ;;
+    doskeep.spec) grep -qxF -- "Version:        ${version}" "${home}" && return ;;
+    Makefile) grep -qxF -- "VERSION := ${version}" "${home}" && return ;;
+    debian/changelog)
+      # The heading on line 1, which goes on with the urgency.
+      IFS= read -r first < "${home}" || first=''
+      [[ ${first} == "doskeep (${version}) unstable;"* ]] && return
+      ;;
+    *) ;;
+  esac
+  printf 'bump-version: %s does not hold %s in its version line\n' "${home}" "${version}" >&2
+  exit "${EX_SOFTWARE}"
+}
+
+usage() {
+  printf 'usage: bump-version <version>\n' >&2
+  exit "${EX_USAGE}"
+}
+
+main() {
+  (($# == 1)) || usage
+  local version="$1" home day sed_version
+  if ! [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    printf 'bump-version: %s is not a plain X.Y.Z version\n' "${version}" >&2
+    exit "${EX_USAGE}"
+  fi
+  sed_version=$(sed --version 2> /dev/null) || sed_version=''
+  if [[ "${sed_version}" != *'GNU sed'* ]]; then
+    printf 'bump-version: needs GNU sed\n' >&2
+    exit "${EX_UNAVAILABLE}"
+  fi
+  for home in "${HOMES[@]}"; do
+    if [[ ! -f "${home}" ]]; then
+      printf 'bump-version: %s is missing\n' "${home}" >&2
+      exit "${EX_NOINPUT}"
+    fi
+  done
+
+  sed -i "s/^version = \".*\"/version = \"${version}\"/" -- pyproject.toml
+
+  # The first entry under %changelog, in rpm's date form.
+  day=$(LC_ALL=C date -u '+%a %b %d %Y')
+  sed -i -e "s/^Version:        .*/Version:        ${version}/" \
+    -e "/^%changelog\$/,/^\\* /s/^\\* [A-Z][a-z]\\{2\\} [A-Z][a-z]\\{2\\} [0-9]\\{2\\} [0-9]\\{4\\} /* ${day} /" \
+    -- doskeep.spec
+
+  sed -i "s/^VERSION := .*/VERSION := ${version}/" -- Makefile
+
+  # The first entry: its heading on line 1, and its trailer, the first line
+  # that opens with " -- ", in date -R form.
+  day=$(LC_ALL=C date -u -R)
+  sed -i -e "1s/^doskeep (.*) unstable;/doskeep (${version}) unstable;/" \
+    -e "0,/^ -- /s/^\\( -- .*>  \\).*/\\1${day}/" \
+    -- debian/changelog
+
+  for home in "${HOMES[@]}"; do
+    check_written "${home}" "${version}"
+  done
+}
+
+main "$@"

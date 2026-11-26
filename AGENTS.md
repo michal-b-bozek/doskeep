@@ -17,6 +17,9 @@ People and agents follow the same rules: [CONTRIBUTING.md](CONTRIBUTING.md) says
 A lower `AGENTS.md` adds or narrows rules for its own paths and never weakens one from this file.
 
 - Packages doskeep builds hold the user's game data: never commit, publish or upload one, or any game archive or disc image.
+- The version lives in four files, the version homes: `pyproject.toml`, `doskeep.spec`, `Makefile` and `debian/changelog`.
+  `mise run release` updates them all, as [CONTRIBUTING.md](CONTRIBUTING.md#releases) says; never run `cog bump` directly.
+  `tests/unit/test_release_metadata.py` fails when they disagree.
 - doskeep never uses the network, and nothing it ships may download anything.
 - Keep files, commit messages, and branch and tag names vendor-neutral: nothing specific to a private organisation, and invented examples such as `example.com`.
 - Commit messages and other published text link only to public, lasting pages, never to an agent session.
@@ -34,6 +37,9 @@ A lower `AGENTS.md` adds or narrows rules for its own paths and never weakens on
 | Python code: the two commands, the recipe loader, the builder, the package formats, the launcher | `src/doskeep/AGENTS.md` | [docs/reference/](docs/reference/README.md) |
 | Adding or correcting a game recipe | `recipes/AGENTS.md` | [docs/reference/recipes.md](docs/reference/recipes.md) |
 | The base DOSBox config and the named profiles | `data/AGENTS.md` | [ADR 15](docs/adr/0015-name-dosbox-profiles-composed-at-build-time.md) |
+| The RPM spec for doskeep itself | `doskeep.spec` | [ADR 16](docs/adr/0016-take-runtime-dependencies-from-the-distributions.md) |
+| Debian packaging for doskeep itself | `debian/` | [ADR 16](docs/adr/0016-take-runtime-dependencies-from-the-distributions.md) |
+| `make rpm` and `make deb` for doskeep's own packages | `Makefile` | [CONTRIBUTING.md](CONTRIBUTING.md#set-up) |
 | A tool pin or a task, then `mise lock` for a pin | `mise.toml` | [CONTRIBUTING.md](CONTRIBUTING.md#run-the-gates) |
 | A rule for contributors | `CONTRIBUTING.md` | [ADR 2](docs/adr/0002-where-each-kind-of-text-lives.md) |
 | Any path owned directly by this layer | `layer-map.md` | its ownership table |

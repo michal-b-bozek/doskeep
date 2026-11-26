@@ -1,0 +1,44 @@
+#!/usr/bin/make -f
+# Debian packaging for doskeep itself; doskeep.spec is the Fedora
+# equivalent, and both split the tree the same way: the Python package,
+# doskeep-run and base.conf go to doskeep-runtime, the doskeep command,
+# recipes and profiles to doskeep.
+
+export PYBUILD_NAME=doskeep
+
+# pybuild installs the wheel into the tree of a python3-doskeep package,
+# whatever --destdir says. There is no such package here, so the tree is
+# moved into debian/tmp, where the .install files split it.
+PYBUILD_STAGE = debian/python3-$(PYBUILD_NAME)
+
+%:
+	dh $@ --with python3 --buildsystem=pybuild
+
+override_dh_auto_install:
+	dh_auto_install
+	install -d debian/tmp
+	cp -a $(PYBUILD_STAGE)/. debian/tmp/
+	rm -rf $(PYBUILD_STAGE)
+	install -Dpm 0644 data/base.conf debian/tmp/usr/share/doskeep/base.conf
+	install -d debian/tmp/usr/share/doskeep/recipes
+	# set -e in each loop, or a failed command inside one would not fail
+	# the build: make sees only the loop's last status.
+	# Each recipe is a folder, recipes/<id>/, holding recipe.yaml and its
+	# icon.
+	set -e; for r in recipes/*/recipe.yaml recipes/*/icon.svg; do \
+	    [ -e "$$r" ] || continue; \
+	    install -Dpm 0644 "$$r" debian/tmp/usr/share/doskeep/"$$r"; \
+	done
+	install -d debian/tmp/usr/share/doskeep/profiles
+	set -e; for c in data/profiles/*.conf; do \
+	    [ -e "$$c" ] || continue; \
+	    install -pm 0644 "$$c" debian/tmp/usr/share/doskeep/profiles/; \
+	done
+	# Both console scripts exist: each game package's wrapper runs
+	# doskeep-run by path.
+	test -x debian/tmp/usr/bin/doskeep
+	test -x debian/tmp/usr/bin/doskeep-run
+
+# The unit suite runs in CI against a checkout; running it again here would
+# only test whichever pytest the build environment has.
+override_dh_auto_test:

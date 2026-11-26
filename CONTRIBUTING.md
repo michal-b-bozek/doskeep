@@ -131,11 +131,14 @@ git push --atomic origin main vX.Y.Z
 ```
 
 `mise run release:dry-run` shows the next version and the changelog, with the new entries under Unreleased, and writes nothing.
-`mise run release` runs every gate, then cocogitto picks the version from the commits since the last tag and writes it into `pyproject.toml`.
+`mise run release` runs every gate, then cocogitto picks the version from the commits since the last tag and writes it into its four files.
+It also dates the newest entry of `debian/changelog` and of `doskeep.spec`'s `%changelog` with the release day.
 It then runs `uv lock`, which refreshes the copy in `uv.lock`.
+The hook that writes the version, `scripts/bump-version`, takes only a plain `X.Y.Z` version and needs GNU sed and date, so releases are made on Linux.
+It stops the release before cocogitto commits when a file's version line did not take the new version.
 Then `mise run release` writes `CHANGELOG.md`, through cog's post-bump hooks and `scripts/changelog`, and leaves a `chore(version): vX.Y.Z` commit with a sign-off and a tag `vX.Y.Z`.
 It pushes nothing, so read the commit and the changelog before you push them together.
-If it fails before cocogitto makes its commit, discard the version files its hooks changed with `git restore --staged --worktree -- pyproject.toml uv.lock`, fix the cause, and run it again.
+If it fails before cocogitto makes its commit, discard the version files its hooks changed with `git restore --staged --worktree -- pyproject.toml doskeep.spec Makefile debian/changelog uv.lock`, fix the cause, and run it again.
 If it fails after cocogitto has made the commit, the commit has no sign-off: remove it and its tag with `git tag -d vX.Y.Z && git reset --hard HEAD~1`, fix the cause, and run it again.
 
 `CHANGELOG.md` is written from the commit headers, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, and never edited by hand.

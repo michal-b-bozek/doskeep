@@ -1,0 +1,4 @@
+usr/bin/doskeep-run
+usr/lib/python3*/dist-packages/doskeep
+usr/lib/python3*/dist-packages/doskeep-*.dist-info
+usr/share/doskeep/base.conf

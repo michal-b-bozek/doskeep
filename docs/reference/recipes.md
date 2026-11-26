@@ -184,6 +184,7 @@ Any other genre puts the game under `Game` alone.
 doskeep writes it as PNG files at 32, 48, 64, 128 and 256 pixels.
 It skips the sizes larger than the source, except the smallest.
 When the file is missing or cannot be read, or Pillow is not installed, the package uses the recipe's own icon, and the build goes on.
+doskeep's packages recommend Pillow, so the package manager installs it with doskeep: `python3-pillow` on Fedora and `python3-pil` on Debian.
 From a clone, `mise run setup` installs it.
 
 A recipe's own icon is the SVG file `icon.svg` in the recipe's folder, beside `recipe.yaml`.

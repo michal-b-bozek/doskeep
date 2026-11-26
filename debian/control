@@ -1,0 +1,59 @@
+Source: doskeep
+Section: games
+Priority: optional
+Maintainer: Michał Bogusław Bożek <michal.b.bozek@gmail.com>
+# pybuild-plugin-pyproject lets pybuild read pyproject.toml, so hatchling
+# builds the wheel here as it does on Fedora.
+Build-Depends:
+ debhelper-compat (= 13),
+ dh-python,
+ pybuild-plugin-pyproject,
+ python3-all,
+ python3-hatchling,
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/michal-b-bozek/doskeep
+
+Package: doskeep
+Architecture: all
+Depends:
+ doskeep-runtime (= ${binary:Version}),
+ ${misc:Depends},
+# python3-pil converts the media's own icon; without it a game gets the
+# recipe's SVG icon, or a stock one. 7zip ships /usr/bin/7z, which doskeep
+# looks for; only .7z, .rar and similar archives need it.
+Recommends: python3-pil, 7zip | p7zip-full
+# Building an RPM on Debian needs Fedora's tooling; the native path needs
+# only dpkg-deb, which is essential.
+Suggests: rpm
+Description: build installable packages of DOS games from media you own
+ doskeep turns DOS-era game media you own into ordinary distribution
+ packages. A short YAML recipe says where a game's files are and how to run
+ it; doskeep builds a .deb (or an RPM) that installs the data, a launcher, a
+ desktop entry and AppStream metadata.
+ .
+ doskeep never uses the network: it packages only media you supply, which
+ is why recipes are shareable and the packages built from them are not.
+
+Package: doskeep-runtime
+Architecture: all
+Depends:
+ python3-click,
+ python3-typer,
+ python3-yaml,
+ ${misc:Depends},
+ ${python3:Depends},
+# Debian 13 does not ship DOSBox Staging (its dosbox 0.74 lacks the
+# --noprimaryconf and --nolocalconf flags the launcher needs), so it is a
+# recommendation. Flathub's build sees only the home folder, so it cannot
+# read what game packages install; install DOSBox Staging some other way.
+# The shipped recipes set cpu_cycles, which DOSBox Staging added in 0.82.
+Recommends: dosbox-staging (>= 0.82)
+Description: runtime needed to play games packaged by doskeep
+ The launcher that games packaged by doskeep depend on, and the base DOSBox
+ configuration their own settings are layered over. A machine that only
+ plays games needs this package, not the build kit.
+ .
+ Games run under DOSBox Staging 0.82 or later. Where "apt install
+ dosbox-staging" finds nothing, install it some other way, outside Flatpak,
+ and put it on PATH as dosbox, or set DOSKEEP_DOSBOX to its program.

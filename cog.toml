@@ -10,10 +10,14 @@ ignore_fixup_commits = false
 branch_whitelist = ["main"]
 tag_prefix = "v"
 
-# A bump runs the gates, then a sed writes the version into pyproject.toml.
+# A bump runs the gates, then scripts/bump-version writes the version into
+# every file that holds it, and dates the newest entry of debian/changelog
+# and of doskeep.spec's %changelog today. The hook fails, and so stops the
+# bump, if a home's version line did not take the new version;
+# tests/unit/test_release_metadata.py checks the hook on copies of the homes.
 pre_bump_hooks = [
   "mise run check",
-  "sed -i 's/^version = \".*\"/version = \"{{version}}\"/' pyproject.toml",
+  "scripts/bump-version {{version}}",
   "uv lock",
 ]
 
