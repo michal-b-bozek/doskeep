@@ -28,6 +28,9 @@ Homepage = "https://github.com/michal-b-bozek/doskeep"
 Source = "https://github.com/michal-b-bozek/doskeep"
 Issues = "https://github.com/michal-b-bozek/doskeep/issues"
 
+[project.scripts]
+doskeep-run = "doskeep.launcher:main"
+
 [dependency-groups]
 dev = [
     "basedpyright==1.40.2",

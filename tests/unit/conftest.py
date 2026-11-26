@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+import json
 import os
 from pathlib import Path
 import re
+import sys
 import tempfile
 import tomllib
-from typing import TYPE_CHECKING, Final, Protocol
+from typing import TYPE_CHECKING, Final, Protocol, cast
 
 import pytest
 import yaml
@@ -13,7 +16,7 @@ import yaml
 from doskeep import recipe
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable
 
 # Variables doskeep reads, cleared before every test so the developer's own
 # environment cannot change a result.
@@ -202,6 +205,119 @@ def write_recipe(tmp_path: Path) -> RecipeWriter:
         return path
 
     return write
+
+
+# The sections the stub DOSBox below knows, as DOSBox Staging names them.
+SECTIONS = (
+    "sdl",
+    "dosbox",
+    "render",
+    "cpu",
+    "mixer",
+    "sblaster",
+    "speaker",
+    "mouse",
+    "autoexec",
+)
+
+# A stand-in for DOSBox: it reads every --conf file, complains about the
+# settings it was told are bad (and about the probe setting) the way DOSBox
+# does, prints whatever else it was told to say, and records each call.
+STUB = """#!{python} -I
+import json, os, sys
+from pathlib import Path
+
+me = Path(sys.argv[0])
+spec = json.loads(me.with_suffix(".json").read_text())
+with me.with_suffix(".log").open("a") as log:
+    log.write(json.dumps({{"argv": sys.argv[1:], "env": dict(os.environ)}}) + "\\n")
+args = sys.argv[1:]
+for conf in [args[i + 1] for i, a in enumerate(args) if a == "--conf"]:
+    section = None
+    for raw in Path(conf).read_text().splitlines():
+        line = raw.strip()
+        if not line or line[0] in "#%":
+            continue
+        if line.startswith("["):
+            name = line[1 : line.find("]")].lower()
+            if name in spec["sections"]:
+                section = name
+            continue
+        if section in (None, "autoexec") or "=" not in line:
+            continue
+        key = line.split("=", 1)[0].strip()
+        if key.lower() in spec["bad"] or key.startswith("doskeep_probe"):
+            print(f"CONFIG: Invalid option '{{key}}'")
+sys.stdout.write(spec["say"])
+sys.stdout.flush()
+if spec["status"] < 0:
+    os.kill(os.getpid(), -spec["status"])
+sys.exit(spec["status"])
+"""
+
+
+@dataclass(frozen=True)
+class Dosbox:
+    """A stub DOSBox on disk and the calls it has recorded."""
+
+    path: Path
+
+    def calls(self) -> list[dict[str, object]]:
+        log = self.path.with_suffix(".log")
+        if not log.exists():
+            return []
+        lines = log.read_text(encoding="utf-8").splitlines()
+        # reason: json.loads is typed Any; the stub writes one object per line.
+        return [cast("dict[str, object]", json.loads(line)) for line in lines]
+
+    def argvs(self) -> list[list[str]]:
+        # reason: the stub records its argv as a list of strings.
+        return [cast("list[str]", call["argv"]) for call in self.calls()]
+
+    def envs(self) -> list[dict[str, str]]:
+        # reason: the stub records its environment as strings to strings.
+        return [cast("dict[str, str]", call["env"]) for call in self.calls()]
+
+
+class DosboxMaker(Protocol):
+    def __call__(
+        self,
+        *,
+        bad: Iterable[str] = (),
+        say: str = "",
+        status: int = 0,
+        sections: Iterable[str] = SECTIONS,
+        name: str = "dosbox-stub",
+    ) -> Dosbox: ...
+
+
+@pytest.fixture
+def make_dosbox(tmp_path: Path) -> DosboxMaker:
+    """Write a stub DOSBox and return it."""
+
+    def make(
+        *,
+        bad: Iterable[str] = (),
+        say: str = "",
+        status: int = 0,
+        sections: Iterable[str] = SECTIONS,
+        name: str = "dosbox-stub",
+    ) -> Dosbox:
+        directory = tmp_path / "bin"
+        directory.mkdir(exist_ok=True)
+        path = directory / name
+        _ = path.write_text(STUB.format(python=sys.executable), encoding="utf-8")
+        path.chmod(0o755)
+        spec = {
+            "bad": [key.lower() for key in bad],
+            "say": say,
+            "status": status,
+            "sections": list(sections),
+        }
+        _ = path.with_suffix(".json").write_text(json.dumps(spec), encoding="utf-8")
+        return Dosbox(path)
+
+    return make
 
 
 # Stand-ins for the package build tools: rpmbuild writes the spec where the

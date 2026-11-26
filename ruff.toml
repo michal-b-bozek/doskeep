@@ -41,6 +41,10 @@ preview = false
     "ANN",     # test functions describe themselves
     "INP001",  # tests/ is not a package
 ]
+# The command-line adapter, and the code it will share, print by design:
+# their output is the product.
+"src/doskeep/command.py" = ["T201"]
+"src/doskeep/launcher.py" = ["T201"]
 
 [lint.pydocstyle]
 convention = "google"

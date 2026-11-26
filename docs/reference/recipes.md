@@ -113,9 +113,10 @@ A `.cue` file is packaged with exactly the track files its `FILE` lines name, fo
 | `marker` | | A DOS path the installer leaves on C: when it has finished, such as `DUNECD\DUNE.BAT` |
 | `drive` | `D` | The drive the launcher switches to before it runs the installer; DOSBox always mounts the disc as D: |
 
-A CD-ROM game must have an installer ([ADR 11](../adr/0011-run-the-games-own-installer-on-first-launch.md)).
+A CD-ROM game must have an installer, which `doskeep-run` runs on the game's first launch ([ADR 11](../adr/0011-run-the-games-own-installer-on-first-launch.md)).
 A game with `media.type: tree` cannot have one: its files are copied to C: as they are, and there is no disc for an installer to run from.
-`marker` is required wherever `install` is.
+`marker` is required wherever `install` is: until that file exists, each launch runs the installer.
+doskeep matches paths on C: ignoring case, as DOS does.
 
 ## Maturity
 
@@ -142,6 +143,7 @@ Each part starts with a comment naming where it came from, so a problem with a l
 `dosbox_conf` is a block of DOSBox settings, under their section headers.
 Write it as `dosbox_conf: |`.
 The folded form, `dosbox_conf: >`, joins the block onto one line, and DOSBox would ignore everything after the first header, so doskeep refuses it.
+Do not repeat a setting the base config already has with the same value.
 
 The CPU speed belongs here, because each game needs its own:
 

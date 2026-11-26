@@ -11,9 +11,9 @@ Direct-ownership map for the root [AGENTS.md](AGENTS.md); it leaves out every pa
 | `changes/` | Working material, one folder per change, finished ones in `done/` |
 | `mise.toml` | Exact tool pins and every task; the single entry point for the gates |
 | `mise.lock` | Downloads and checksums for each pin, written by `mise lock` |
-| `pyproject.toml` | Package metadata, dependency bounds, basedpyright and pytest settings; one of the version homes |
+| `pyproject.toml` | Package metadata, the `doskeep-run` entry point, dependency bounds, basedpyright and pytest settings; one of the version homes |
 | `uv.lock` | Locked Python dependencies, written by `uv lock` |
-| `ruff.toml` | Lint and format rules |
+| `ruff.toml` | Lint and format rules; the scoped `T201` ignore for the launcher's adapter must not widen |
 | `cog.toml` | Commit check, version bump hooks and the hooks that make the release commit |
 | `lefthook.yml` | The optional git hooks; lefthook is the only owner of `.git/hooks` |
 | `.rumdl.toml` | Markdown lint and format: one sentence per line, `CHANGELOG.md` excluded |
