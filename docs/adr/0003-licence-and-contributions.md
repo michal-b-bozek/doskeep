@@ -32,6 +32,7 @@ Nobody is paid or has the time to support it, so nothing in the repository may p
 3. **Game packages are marked `LicenseRef-Proprietary-Game-Data`.**
    Each game package's licence field says that it holds game data under its publisher's terms; doskeep claims no licence over that data.
    doskeep never offers such a package for download.
+   A shipped recipe's icon in a game package stays MIT, and the package says so ([Icons](../reference/recipes.md#icons)).
 4. **DCO, no CLA.**
    Every commit carries `Signed-off-by:` (`git commit -s`), stating that the author may submit it under the licence that covers the file ([developercertificate.org](https://developercertificate.org/)).
    A gate rejects commits without it.

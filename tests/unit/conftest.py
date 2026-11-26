@@ -130,6 +130,16 @@ def files_under() -> Callable[[Path], list[str]]:
     return _files_under
 
 
+@pytest.fixture
+def scratch_left(tmp_path: Path) -> Callable[[], list[str]]:
+    """Return a lister of what is left in the test's temporary directory."""
+
+    def left() -> list[str]:
+        return sorted(path.name for path in (tmp_path / "scratch").iterdir())
+
+    return left
+
+
 def _no_home() -> Path:
     raise RuntimeError("Could not determine home directory.")
 
@@ -194,6 +204,21 @@ def write_recipe(tmp_path: Path) -> RecipeWriter:
     return write
 
 
+# Stand-ins for the package build tools: rpmbuild writes the spec where the
+# RPM would go, named as rpmbuild names it, and dpkg-deb writes the control
+# file in place of the deb. Both record their arguments.
+FAKE_RPMBUILD = """echo "$@" >> "$0.log"
+top="${3#_topdir }"
+name=$(sed -n 's/^Name: *//p' "$4")
+version=$(sed -n 's/^Version: *//p' "$4")
+mkdir -p "$top/RPMS/noarch"
+cp "$4" "$top/RPMS/noarch/$name-$version-1.noarch.rpm"
+"""
+FAKE_DPKG_DEB = """echo "$@" >> "$0.log"
+cp "$3/DEBIAN/control" "$4"
+"""
+
+
 class StubTool(Protocol):
     def __call__(self, name: str, script: str) -> Path: ...
 
@@ -215,3 +240,10 @@ def stub_tool(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> StubTool:
         return tool
 
     return write
+
+
+@pytest.fixture
+def package_tools(stub_tool: StubTool) -> Path:
+    """Put stub rpmbuild and dpkg-deb first on PATH; return their directory."""
+    _ = stub_tool("rpmbuild", FAKE_RPMBUILD)
+    return stub_tool("dpkg-deb", FAKE_DPKG_DEB).parent

@@ -59,7 +59,7 @@ dosbox_conf: |
 | `developer`, `publisher` | no | | Text; the deb copyright file names them |
 | `genre` | no | `Game` | Picks the menu category; see [Genres](#genres) |
 | `icon` | no | | A file in the media, matched ignoring case; see [Icons](#icons) |
-| `license` | no | `LicenseRef-Proprietary-Game-Data` | The package licence |
+| `license` | no | `LicenseRef-Proprietary-Game-Data` | The package licence; a package that holds the icon of a recipe doskeep ships adds MIT, as [Icons](#icons) says |
 | `homepage` | no | `https://github.com/michal-b-bozek/doskeep` | One web address, used as the package's homepage |
 | `description` | no | `summary` | Longer text for the package, the software centre and the man page |
 | `maturity` | no | `untested` | How far the recipe has been tested; see [Maturity](#maturity) |
@@ -186,6 +186,13 @@ From a clone, `mise run setup` installs it.
 A recipe's own icon is the SVG file `icon.svg` in the recipe's folder, beside `recipe.yaml`.
 doskeep installs it as the game's scalable icon when the media gives none.
 A recipe with neither gets the standard games icon.
+The icon of a recipe doskeep ships stays under the MIT licence, and a package that holds it says so.
+The RPM licence adds `AND MIT`, and the RPM carries the MIT text as the licence file `LICENSE.icon`, in `/usr/share/licenses/doskeep-game-<id>/`.
+The deb copyright file has a stanza for the icon file, with the MIT text.
+Both say that any lettering in the icon is drawn with letter outlines from fonts under the SIL Open Font License, which keep their own licence.
+They also say that a comment in the icon names each such font.
+A recipe doskeep ships is one in `/usr/share/doskeep/recipes`, or in the `recipes` directory of the source tree doskeep runs from.
+An icon beside any other recipe, such as one of yours, is packaged under the package's own licence, with no claim of MIT.
 
 The file must be plain SVG in UTF-8 with no NUL byte, at most 1 MiB, with no `<!DOCTYPE>` or `<!ENTITY>`.
 It may start with an XML declaration, but must hold no other processing instruction, such as `<?xml-stylesheet?>`.

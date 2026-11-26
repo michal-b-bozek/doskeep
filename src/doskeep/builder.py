@@ -31,6 +31,7 @@ from xml.sax.saxutils import escape as xml_escape
 import zipfile
 import zlib
 
+from doskeep.config import SHARE
 from doskeep.recipe import CONTROL_RE, DEFAULT_GENRE, ICON_FILE
 
 if TYPE_CHECKING:
@@ -114,6 +115,45 @@ _SVG_START_TAG: Final = re.compile(rb"<svg[\s/>]")
 _CSS_ESCAPE: Final = re.compile(r"\\(?:([0-9A-Fa-f]{1,6})\s?|(.))", re.DOTALL)
 # A CSS `url(` whose address is not a fragment of this file, `#...`.
 _NONLOCAL_URL: Final = re.compile(r"url\((?!\s*['\"]?#)", re.IGNORECASE)
+_PACKAGE: Final = Path(__file__).resolve().parent
+# The recipes doskeep ships: installed, and in the source tree that is
+# running, when doskeep runs from one. Only their icons are doskeep's MIT
+# artwork; the icon of any other recipe is not doskeep's to license.
+_SOURCE_RECIPES: Final = _PACKAGE.parents[1] / "recipes"
+SHIPPED_RECIPE_DIRS: Final = (
+    (SHARE / "recipes", _SOURCE_RECIPES)
+    if _PACKAGE.parent.name == "src"
+    else (SHARE / "recipes",)
+)
+# What a package that declares a shipped recipe's icon MIT says of it, in
+# both formats: where the icon is from, who holds it, and doskeep's licence,
+# as LICENSE words them.
+RECIPE_ICON_ABOUT: Final = (
+    "The icon is the recipe's own, from doskeep, not from the media.\n"
+    + "Any lettering in it is drawn with letter outlines from fonts under\n"
+    + "the SIL Open Font License, Version 1.1, which keep their own licence;\n"
+    + "a comment in the icon names each such font.\n"
+)
+RECIPE_ICON_HOLDER: Final = "2026 Michał Bogusław Bożek and doskeep contributors"
+MIT_PERMISSION: Final = """\
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
 # Recipe genre to the registered Game subcategories of the menu specification.
 GENRE_CATEGORIES: Final[Mapping[str, str]] = {
     "action": "ActionGame",
@@ -1196,6 +1236,21 @@ def place_recipe_icon(recipe: Recipe, dest_root: Path) -> bool:
     out.parent.mkdir(parents=True, exist_ok=True)
     _ = out.write_bytes(data)
     return True
+
+
+def declares_recipe_icon_mit(recipe: Recipe, root: Path) -> bool:
+    """Tell whether a package from this staged tree declares its icon MIT.
+
+    Only the icon of a recipe doskeep ships is doskeep's MIT artwork, and
+    only `place_recipe_icon` writes a scalable icon: one from the media
+    becomes PNGs. The icon of any other recipe is packaged under the
+    package's own licence.
+    """
+    shipped = {directory.resolve() for directory in SHIPPED_RECIPE_DIRS}
+    return (
+        recipe.path.parent.parent.resolve() in shipped
+        and _scalable_icon(root / "icons", recipe).is_file()
+    )
 
 
 def read_recipe_icon(source: Path) -> tuple[bytes | None, str]:
