@@ -1,9 +1,11 @@
 # Container suites
 
-The unit tests cannot show that doskeep's packages install, or that the games they build run, so two end-to-end suites do it for real under rootless podman, in a fresh Fedora 43 or Debian 13 container.
-They need podman, the network and minutes, so `mise run check` leaves them out, and two tasks of their own run them ([ADR 5](../../docs/adr/0005-gates-and-tool-pins.md)).
+Implemented 2026-11-26; not maintained: the code and its tests are current.
 
-The pull request that builds it adds `tests/AGENTS.md`, whose rules for the suites the criteria point to, and a Container suites section to `CONTRIBUTING.md`.
+The unit tests cannot show that doskeep's packages install, or that the games they build run, so two end-to-end suites do it for real under rootless podman, in a fresh Fedora 43 or Debian 13 container.
+They need podman, the network and minutes, so `mise run check` leaves them out, and two tasks of their own run them ([ADR 5](../../../docs/adr/0005-gates-and-tool-pins.md)).
+
+The pull request that builds it adds `tests/AGENTS.md`, whose rules for the suites the criteria point to, and [Container suites](../../../CONTRIBUTING.md#container-suites) to `CONTRIBUTING.md`.
 
 ## Acceptance criteria
 
@@ -17,7 +19,7 @@ The pull request that builds it adds `tests/AGENTS.md`, whose rules for the suit
    Test: by hand: read `tests/container/run` and step 6, which makes the synthetic media.
 4. A suite exits 0 when every check passed, 65 when doskeep produced a wrong result, and 69 when the environment could not be prepared; Ctrl+C or SIGTERM stops it at once and removes the container and the copy.
    Test: by hand: read the header of `tests/container/run` and the traps in `tests/container/lib.sh`.
-5. The two suites are twins with the same numbered steps, and a step one of them skips says why, as `tests/AGENTS.md` says.
+5. The two suites are twins with the same numbered steps, and a step one of them skips says why, as [`tests/AGENTS.md`](../../../tests/AGENTS.md) says.
    Test: by hand: compare the step lines of `tests/container/in-fedora` and `tests/container/in-debian`.
 
 ### What they check
