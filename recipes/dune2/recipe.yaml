@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: MIT
+# Dune II: The Building of a Dynasty (Westwood, 1992).
+#
+# The game that set the pattern for real-time strategy. This recipe runs the
+# original DOS release under DOSBox. The release is a plain directory with
+# no installer, so media.type is tree.
+#
+# Checked with `doskeep inspect` against the release: DUNE2.EXE and
+# SETUP.EXE are its only programs, and they sit together in one directory,
+# so neither run nor setup needs a workdir.
+#
+# The version was identified from the data files as the 1.00 US release.
+# The official 1.07 patch is a DOS program run against an installed game, so
+# it is not applied here.
+
+id: dune2
+# The package builds and starts; nobody has yet recorded playing it through.
+maturity: builds
+homepage: https://en.wikipedia.org/wiki/Dune_II
+name: Dune II
+longname: "Dune II: The Building of a Dynasty"
+version: "1.00"
+year: 1992
+developer: Westwood Studios
+publisher: Virgin Games
+genre: Strategy
+# No icon: the release's DUNE2.ICO is a DOS program, not an icon, so the
+# package uses icon.svg, beside this file.
+summary: Westwood's 1992 real-time strategy game, the template for the genre
+
+description: |
+  Three houses, Atreides, Harkonnen and Ordos, fight for the spice melange
+  on Arrakis. Dune II introduced the mouse-driven base building, resource
+  harvesting and unit production that shaped real-time strategy for the
+  decade after it.
+
+source:
+  hint: >-
+    A Dune II installation directory, or an archive of one.
+
+media:
+  type: tree
+
+run:
+  exec: DUNE2.EXE
+
+setup:
+  exec: SETUP.EXE
+
+dosbox_conf: |
+  [cpu]
+  # Dune II has no speed limit of its own: at DOSBox's automatic speed, the
+  # harvesters and carryalls move too fast to play. Tune this to taste.
+  cpu_cycles = 15000
+  # Protected mode runs at the same speed, rather than DOSBox's default.
+  cpu_cycles_protected = auto

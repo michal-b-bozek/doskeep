@@ -73,7 +73,8 @@ cocogitto needs a git identity: `cog` stops with a panic, not an error message, 
 - Markdown has one sentence per line, never wrapped.
   Shorten a long sentence rather than break it; `mise run format:fix` reflows it.
 - Python follows the ruff and basedpyright settings in `ruff.toml` and `pyproject.toml`.
-  Every file under `src/` starts with an `SPDX-License-Identifier: MIT` line.
+- Every source or data file that doskeep installs carries an `SPDX-License-Identifier: MIT` line near its top, as [ADR 3](docs/adr/0003-licence-and-contributions.md) says.
+  That means the Python sources, the recipes and their icons, `data/base.conf` and the profiles.
 - Shell scripts are bash, with `set -euo pipefail`, and pass shellcheck and shfmt.
 - Examples use invented data, such as `example.com`.
   Recipes and tests never need real game data.

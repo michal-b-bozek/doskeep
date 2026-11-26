@@ -32,7 +32,8 @@ A lower `AGENTS.md` adds or narrows rules for its own paths and never weakens on
 | The detail of a file, command or setting that users or scripts rely on, in the same commit as the behaviour | `docs/reference/` | [ADR 2](docs/adr/0002-where-each-kind-of-text-lives.md) |
 | A change's spec, test plan or research, in a folder `YYYY-MM-DD-short-title/`; moved to `done/` once a test or a recorded check by hand covers each criterion | `changes/` | [changes/README.md](changes/README.md) |
 | Python code: the two commands, the recipe loader, the builder, the package formats, the launcher | `src/doskeep/AGENTS.md` | [docs/reference/](docs/reference/README.md) |
-| The base DOSBox config | `data/AGENTS.md` | [ADR 15](docs/adr/0015-name-dosbox-profiles-composed-at-build-time.md) |
+| Adding or correcting a game recipe | `recipes/AGENTS.md` | [docs/reference/recipes.md](docs/reference/recipes.md) |
+| The base DOSBox config and the named profiles | `data/AGENTS.md` | [ADR 15](docs/adr/0015-name-dosbox-profiles-composed-at-build-time.md) |
 | A tool pin or a task, then `mise lock` for a pin | `mise.toml` | [CONTRIBUTING.md](CONTRIBUTING.md#run-the-gates) |
 | A rule for contributors | `CONTRIBUTING.md` | [ADR 2](docs/adr/0002-where-each-kind-of-text-lives.md) |
 | Any path owned directly by this layer | `layer-map.md` | its ownership table |

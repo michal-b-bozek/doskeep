@@ -133,6 +133,7 @@ An answer that names nobody, such as `yes`, `true`, `none` or a bare number, is 
 ## DOSBox settings
 
 `dosbox_profiles` names profiles: shared blocks of DOSBox settings in the profile directory.
+[Shipped profiles](../../data/profiles/README.md#shipped-profiles) lists the ones doskeep ships.
 Give a list, or one name, without the `.conf` suffix.
 A name is lowercase letters, digits and dashes, so it cannot name a path.
 

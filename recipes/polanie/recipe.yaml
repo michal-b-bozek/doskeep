@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: MIT
+# Polanie (Drahma, 1996), a Polish real-time strategy game.
+#
+# The release is a plain directory with no installer, so media.type is
+# tree.
+#
+# Checked with `doskeep inspect` against the Polish DOS release:
+# polanie.exe and setup.exe sit together in one directory, so neither run
+# nor setup needs a workdir.
+#
+# The game asks for a word from the printed manual when it starts. This
+# recipe runs the unmodified polanie.exe, so have the manual to hand.
+
+id: polanie
+# The package builds and starts; nobody has yet recorded playing it through.
+maturity: builds
+homepage: https://en.wikipedia.org/wiki/Polanie_(video_game)
+name: Polanie
+version: "1.0"
+year: 1996
+developer: Drahma
+publisher: Hurtownia Oprogramowania USER
+genre: Strategy
+summary: Slavic-mythology real-time strategy from 1996
+
+description: |
+  A Polish real-time strategy game set in the world of Slavic myth, in which
+  you lead the Polanie tribe against neighbouring clans and the creatures of
+  the old legends. It shares the base-and-army pattern of its time, with a
+  distinctly Slavic setting.
+
+source:
+  hint: >-
+    The Polish DOS release of Polanie, as the directory holding polanie.exe
+    or an archive of it.
+
+media:
+  type: tree
+
+run:
+  exec: polanie.exe
+
+setup:
+  exec: setup.exe
+
+dosbox_conf: |
+  [cpu]
+  # A 1996 game expects a faster machine than the 1992 ones: raise this if
+  # units feel sluggish, lower it if the interface runs away from you.
+  cpu_cycles = 30000
+  # Protected mode runs at the same speed, rather than DOSBox's default.
+  cpu_cycles_protected = auto

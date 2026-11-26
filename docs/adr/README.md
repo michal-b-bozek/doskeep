@@ -9,7 +9,7 @@
 2. [Where each kind of text lives](0002-where-each-kind-of-text-lives.md)
    - Where contributor rules, the pages on what doskeep does now, the guides, and a change's working material live.
 3. [Licence and contributions](0003-licence-and-contributions.md)
-   - MIT for doskeep, SPDX headers on shipped source, the proprietary marker on game packages, DCO sign-off and no CLA, and doskeep shared as-is, as selfware.
+   - MIT for doskeep, SPDX headers on every installed source or data file, the proprietary marker on game packages, DCO sign-off and no CLA, and doskeep shared as-is, as selfware.
 4. [Vendor neutrality](0004-vendor-neutrality.md)
    - Nothing specific to a private organisation in the tree or in git metadata, invented examples, and the checks that enforce it.
 5. [Gates and tool pins](0005-gates-and-tool-pins.md)

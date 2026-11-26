@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: MIT
+# Dune (Cryo, 1992), the CD-ROM edition.
+#
+# The CD edition adds spoken dialogue, rendered scenes and clips from the
+# 1984 film. Its disc holds a DOS installer, which copies a small starter to
+# the hard disk and asks for a sound card. So doskeep-run runs that
+# installer on the first launch, on the player's own writable C: drive. The
+# disc stays mounted as D: afterwards, because the game reads its speech and
+# video from it while it runs.
+#
+# Checked against the disc image (volume DUNE_CD). Its top level holds
+# INSTALL.EXE, DNCDPRG.EXE (the game program), DUNE.EXE (a small starter),
+# DUNE.DAT (the video and speech), README.BAT and README.DOC. The installer
+# writes C:\DUNECD\DUNE.BAT, which starts the game. So that file is both the
+# marker, which shows the game is installed, and the program to run.
+
+id: dune
+# The package builds and starts; nobody has yet recorded playing it through.
+maturity: builds
+homepage: https://en.wikipedia.org/wiki/Dune_(video_game)
+name: Dune
+longname: Dune (CD-ROM)
+version: "1.0"
+year: 1992
+developer: Cryo Interactive Entertainment
+publisher: Virgin Interactive Entertainment
+genre: Adventure
+summary: Cryo's 1992 adaptation of Frank Herbert's Dune, CD-ROM edition
+
+description: |
+  An adventure and strategy game set on Arrakis, in which Paul Atreides wins
+  over the Fremen and takes control of spice production. The CD-ROM edition
+  adds spoken dialogue, rendered artwork and video clips from David Lynch's
+  film.
+
+source:
+  hint: >-
+    The CD-ROM edition of Dune, as a disc image (.iso, or .cue with its .bin)
+    or an archive holding one. A .cue sheet keeps any audio tracks, which a
+    plain .iso drops.
+
+media:
+  type: disc
+  image: "*.iso"
+
+install:
+  exec: INSTALL.EXE
+  marker: 'DUNECD\DUNE.BAT'
+
+run:
+  workdir: DUNECD
+  exec: DUNE.BAT
+
+# The score was written for two OPL2 chips.
+dosbox_profiles: [dualopl2]
+
+dosbox_conf: |
+  [cpu]
+  # A fixed speed keeps the animated scenes and the spice timers at the pace
+  # they were written for.
+  cpu_cycles = 20000
+  # Protected mode runs at the same speed, rather than DOSBox's default.
+  cpu_cycles_protected = auto

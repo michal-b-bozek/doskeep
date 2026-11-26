@@ -1834,6 +1834,32 @@ def test_a_recipe_icon_that_cannot_be_read_is_refused(
 SHIPPED_RECIPES = Path(__file__).resolve().parents[2] / "recipes"
 
 
+def test_a_shipped_recipes_icon_is_declared_mit(tmp_path: Path) -> None:
+    loaded = recipe.load(SHIPPED_RECIPES / "dune" / "recipe.yaml")
+    assert builder.place_recipe_icon(loaded, tmp_path / "icons")
+
+    assert builder.declares_recipe_icon_mit(loaded, tmp_path)
+
+
+def test_an_icon_beside_a_recipe_doskeep_does_not_ship_is_not_declared_mit(
+    tmp_path: Path,
+) -> None:
+    private = tmp_path / "private" / "dune"
+    _ = shutil.copytree(SHIPPED_RECIPES / "dune", private)
+    loaded = recipe.load(private / "recipe.yaml")
+    assert builder.place_recipe_icon(loaded, tmp_path / "stage" / "icons")
+
+    assert not builder.declares_recipe_icon_mit(loaded, tmp_path / "stage")
+
+
+def test_a_shipped_recipe_without_its_icon_staged_declares_no_mit(
+    tmp_path: Path,
+) -> None:
+    loaded = recipe.load(SHIPPED_RECIPES / "dune" / "recipe.yaml")
+
+    assert not builder.declares_recipe_icon_mit(loaded, tmp_path)
+
+
 def test_the_recipe_icon_problem_names_the_file_and_the_reason(
     write_recipe: RecipeWriter,
 ) -> None:

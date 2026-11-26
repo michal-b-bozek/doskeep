@@ -22,6 +22,7 @@ pytestmark = pytest.mark.unit
 ROOT: Final = Path(__file__).resolve().parents[2]
 LICENCE: Final = "MIT"
 SPDX_HEADER: Final = f"# SPDX-License-Identifier: {LICENCE}"
+SVG_SPDX_HEADER: Final = f"<!-- SPDX-License-Identifier: {LICENCE} -->"
 
 # Each file, with a pattern whose one group is the licence it states.
 LICENCE_HOMES: Final = {
@@ -60,15 +61,35 @@ def test_the_licence_file_is_the_mit_licence() -> None:
     assert first == "MIT License"
 
 
-def test_every_source_file_under_src_starts_with_the_spdx_header() -> None:
-    shipped = sorted((ROOT / "src").rglob("*.py"))
-    assert shipped
+def spdx_line(path: Path) -> str:
+    """Return the line that must hold a file's SPDX header.
+
+    It is the first line, or for an SVG the first after its XML declaration.
+    """
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if path.suffix == ".svg" and lines and lines[0].startswith("<?xml"):
+        lines = lines[1:]
+    return lines[0] if lines else ""
+
+
+def test_every_installed_source_and_data_file_starts_with_the_spdx_header() -> None:
+    shipped = sorted(
+        [
+            *(ROOT / "src").rglob("*.py"),
+            *(ROOT / "recipes").glob("*/recipe.yaml"),
+            *(ROOT / "recipes").glob("*/icon.svg"),
+            ROOT / "data/base.conf",
+            *(ROOT / "data/profiles").glob("*.conf"),
+        ]
+    )
     missing = [
         path.relative_to(ROOT).as_posix()
         for path in shipped
-        if path.read_text(encoding="utf-8").partition("\n")[0] != SPDX_HEADER
+        if spdx_line(path)
+        != (SVG_SPDX_HEADER if path.suffix == ".svg" else SPDX_HEADER)
     ]
 
+    assert {path.suffix for path in shipped} == {".py", ".yaml", ".svg", ".conf"}
     assert missing == []
 
 

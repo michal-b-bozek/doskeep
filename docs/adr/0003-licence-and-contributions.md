@@ -27,8 +27,8 @@ Nobody is paid or has the time to support it, so nothing in the repository may p
 1. **MIT** covers everything in the repository unless a file says otherwise.
    The identifier is spelled `MIT` in every place a packaging tool reads it: `LICENSE`, `pyproject.toml`, `doskeep.spec` and `debian/copyright`.
    A test keeps them equal.
-2. **Every shipped source file starts with an SPDX header,** `SPDX-License-Identifier: MIT`, so a file read on its own still names its licence.
-   Tests, and other files that are never installed, carry none.
+2. **Every installed source or data file carries an SPDX header,** `SPDX-License-Identifier: MIT`, so a file read on its own still names its licence.
+   `LICENSE` and the README carry none, and nor do tests and other files that are never installed.
 3. **Game packages are marked `LicenseRef-Proprietary-Game-Data`.**
    Each game package's licence field says that it holds game data under its publisher's terms; doskeep claims no licence over that data.
    doskeep never offers such a package for download.
