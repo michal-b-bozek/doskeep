@@ -1,0 +1,5 @@
+# gitleaks configuration: the default rules, with no exemptions yet.
+# Add an exemption only for a reviewed false positive, as narrow as
+# possible, with a comment saying why; never disable a rule.
+[extend]
+useDefault = true

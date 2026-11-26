@@ -1,0 +1,67 @@
+# Ruff: every rule on (select = ALL); each ignore below says why.
+target-version = "py313"
+line-length = 88
+src = ["src", "tests"]
+
+[lint]
+select = ["ALL"]
+ignore = [
+    # The formatter handles these.
+    "COM812",
+    "ISC001",
+    # ISC003 rewrites explicit `+` concatenation into implicit concatenation,
+    # which basedpyright's reportImplicitStringConcatenation rejects.
+    "ISC003",
+    # Docstring style: D211 and D213 are the choices made, so their
+    # opposites are off.
+    "D203",
+    "D212",
+    "D413",
+    # __repr__ and friends, and __init__ when the class docstring covers it.
+    "D105",
+    "D107",
+    # basedpyright's reportAny and reportExplicitAny cover Any.
+    "ANN401",
+    # Copyright notices are checked by a test, not by the linter.
+    "CPY001",
+    # TODO markers are allowed while work is in progress.
+    "FIX",
+    # Messages built in place are clearer than exception subclasses per text.
+    "TRY003",
+    "EM101",
+    "EM102",
+]
+preview = false
+
+[lint.per-file-ignores]
+"tests/**/*.py" = [
+    "S101",    # assert is pytest's idiom
+    "PLR2004", # magic values are fine in table-driven tests
+    "D",       # tests need no docstrings
+    "ANN",     # test functions describe themselves
+    "INP001",  # tests/ is not a package
+]
+
+[lint.pydocstyle]
+convention = "google"
+
+[lint.isort]
+known-first-party = ["doskeep"]
+combine-as-imports = true
+force-sort-within-sections = true
+
+[lint.flake8-tidy-imports]
+ban-relative-imports = "parents"
+
+[lint.mccabe]
+max-complexity = 10
+
+[lint.pylint]
+max-args = 6
+
+[format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "lf"
+docstring-code-format = true

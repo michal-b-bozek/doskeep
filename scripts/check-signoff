@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# The sign-off half of the commit gate. Every commit in the range
+# must carry a Signed-off-by: trailer with its author's name and email, and
+# none may be a merge commit or a fixup!, squash! or amend! commit.
+#
+# Usage: check-signoff [<revision range>]
+# The range defaults to DOSKEEP_RANGE, then to every commit on HEAD.
+set -euo pipefail
+IFS=$'\n\t'
+
+usage() {
+  printf 'usage: check-signoff [<revision range>]\n' >&2
+}
+
+check_commit() {
+  local commit=$1 author subject parents status=0
+  author=$(git log -1 --format='%an <%ae>' "${commit}")
+  subject=$(git log -1 --format='%s' "${commit}")
+  parents=$(git log -1 --format='%P' "${commit}" | wc -w)
+  if ((parents > 1)); then
+    printf '%s: a merge commit\n' "${commit:0:12}" >&2
+    status=1
+  fi
+  if [[ "${subject}" =~ ^(fixup|squash|amend)! ]]; then
+    printf '%s: a %s commit is left\n' "${commit:0:12}" "${BASH_REMATCH[1]}" >&2
+    status=1
+  fi
+  if ! git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "${commit}" |
+    grep -qxF -- "${author}"; then
+    printf '%s: no Signed-off-by: %s\n' "${commit:0:12}" "${author}" >&2
+    status=1
+  fi
+  return "${status}"
+}
+
+main() {
+  if (($# > 1)); then
+    usage
+    return 2
+  fi
+  local range=${1:-${DOSKEEP_RANGE:-HEAD}}
+  # A range starting with - would reach git rev-list as an option.
+  if [[ ${range} == -* ]]; then
+    printf 'check-signoff: %s is not a revision range\n' "${range}" >&2
+    return 2
+  fi
+  local listed status=0 count=0 commit
+  local -a commits
+  # git's own message on stderr says what is wrong with the range.
+  if ! listed=$(git rev-list "${range}"); then
+    printf 'check-signoff: %s is not a valid revision range\n' "${range}" >&2
+    return 2
+  fi
+  if [[ -z ${listed} ]]; then
+    printf 'check-signoff: no commits in %s; nothing to check\n' "${range}"
+    return 0
+  fi
+  mapfile -t commits <<< "${listed}"
+  for commit in "${commits[@]}"; do
+    count=$((count + 1))
+    # check_commit reports through its status and does not rely on errexit.
+    # shellcheck disable=SC2310
+    check_commit "${commit}" || status=1
+  done
+  ((status == 0)) && printf 'check-signoff: %d commits signed off\n' "${count}"
+  return "${status}"
+}
+
+main "$@"

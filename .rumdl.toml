@@ -1,0 +1,9 @@
+[global]
+# CHANGELOG.md is written by scripts/changelog from the commits at each
+# release and never edited by hand, so rumdl leaves it alone.
+exclude = ["CHANGELOG.md"]
+
+[MD013]
+reflow = true
+reflow-mode = "sentence-per-line"
+line-length = 0

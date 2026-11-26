@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Print the tracked shell scripts, NUL-separated, for shellcheck and shfmt.
+# A shell script is a tracked file under scripts/ or tests/container/, but
+# for the changelog's template, scripts/changelog.tera.
+set -euo pipefail
+IFS=$'\n\t'
+
+# sysexits.h's EX_NOINPUT: nothing to check is an error, not an empty list.
+readonly EX_NOINPUT=66
+
+main() {
+  local listed
+  listed=$(git ls-files -- 'scripts/*' ':!:scripts/*.tera' 'tests/container/*')
+  if [[ -z ${listed} ]]; then
+    printf 'shell-files: no shell scripts are tracked\n' >&2
+    return "${EX_NOINPUT}"
+  fi
+  git ls-files -z -- 'scripts/*' ':!:scripts/*.tera' 'tests/container/*'
+}
+
+main "$@"

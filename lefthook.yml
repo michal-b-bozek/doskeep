@@ -1,0 +1,19 @@
+# Optional git hooks (CONTRIBUTING.md): lefthook is the only tool that
+# writes .git/hooks; do not also run `cog install-hook`. CI is the
+# authority, and no rule lives only here. Install with
+# `mise run hooks:install`.
+
+pre-commit:
+  commands:
+    secrets:
+      run: mise run secrets:staged
+
+commit-msg:
+  commands:
+    message:
+      run: mise run commit-msg {1}
+
+pre-push:
+  commands:
+    check:
+      run: mise run check

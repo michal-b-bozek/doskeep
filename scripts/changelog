@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Write CHANGELOG.md in the Keep a Changelog 1.1 form, from the commits.
+# cog renders each release with changelog.tera; this script adds the
+# header, drops cog's separator lines and adds the version links. cog.toml
+# runs it once `cog bump` has tagged a release, and release:dry-run runs
+# it with --stdout.
+#
+# Usage: changelog [--stdout]
+# COG names the cog to run, cog on PATH when it is unset or empty.
+set -euo pipefail
+IFS=$'\n\t'
+# cd below must not print a directory or go to one CDPATH finds.
+unset CDPATH
+
+readonly URL=https://github.com/michal-b-bozek/doskeep
+
+# Set by main: the template, changelog.tera beside this script, and the
+# changelog being written, which replaces CHANGELOG.md only once it is
+# whole. The EXIT trap removes a changelog left unfinished.
+TEMPLATE=""
+PARTIAL=""
+
+cleanup() {
+  if [[ -n ${PARTIAL} ]]; then
+    rm -f -- "${PARTIAL}"
+  fi
+}
+
+header() {
+  printf '# Changelog\n\n'
+  printf 'All notable changes to doskeep are listed here, newest first.\n'
+  printf 'The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\n'
+  printf 'It is written from the commits at each release, and never edited by hand.\n\n'
+}
+
+# One reference link per heading: Unreleased compares from the latest tag,
+# each release from the one before, and the first links to its tag.
+links() {
+  local listed tags=() i
+  # versionsort.suffix sorts v1.0.0-rc.1 below v1.0.0, as cog orders them.
+  listed=$(git -c versionsort.suffix=- tag --list 'v[0-9]*' --sort=-v:refname)
+  printf '\n'
+  if [[ -z ${listed} ]]; then
+    printf '[unreleased]: %s/commits/main\n' "${URL}"
+    return
+  fi
+  mapfile -t tags <<< "${listed}"
+  printf '[unreleased]: %s/compare/%s...HEAD\n' "${URL}" "${tags[0]}"
+  for ((i = 0; i < ${#tags[@]}; i++)); do
+    if ((i + 1 < ${#tags[@]})); then
+      printf '[%s]: %s/compare/%s...%s\n' "${tags[i]#v}" "${URL}" "${tags[i + 1]}" "${tags[i]}"
+    else
+      printf '[%s]: %s/releases/tag/%s\n' "${tags[i]#v}" "${URL}" "${tags[i]}"
+    fi
+  done
+}
+
+# cog prints the Unreleased heading only when there are commits after the
+# latest tag; Keep a Changelog keeps it at the top in any case.
+releases() {
+  local out
+  out=$("${COG:-cog}" changelog --template "${TEMPLATE}" | grep -vx -- '- - -')
+  if [[ ${out} != '## [Unreleased]'* ]]; then
+    printf '## [Unreleased]\n\n'
+  fi
+  printf '%s\n' "${out}"
+}
+
+render() {
+  {
+    header
+    releases
+    links
+  } | cat -s
+}
+
+main() {
+  case "${1-}" in
+    --stdout | '') ;;
+    *)
+      printf 'usage: changelog [--stdout]\n' >&2
+      return 2
+      ;;
+  esac
+  # The directory this script is in, or . when it was run by a bare name.
+  local here="${BASH_SOURCE[0]%/*}" top
+  if [[ ${here} == "${BASH_SOURCE[0]}" ]]; then
+    here=.
+  fi
+  TEMPLATE=$(cd -- "${here}" && pwd -P)/changelog.tera
+  top=$(git rev-parse --show-toplevel)
+  cd -- "${top}"
+  trap cleanup EXIT
+  if [[ ${1-} == --stdout ]]; then
+    render
+    return
+  fi
+  PARTIAL=$(mktemp CHANGELOG.md.XXXXXX)
+  render > "${PARTIAL}"
+  chmod 0644 -- "${PARTIAL}"
+  mv -f -- "${PARTIAL}" CHANGELOG.md
+  PARTIAL=""
+}
+
+main "$@"

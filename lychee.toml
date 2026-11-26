@@ -1,0 +1,23 @@
+# Link check settings for `mise run docs:check`. lychee skips git-ignored
+# files.
+
+cache = true
+max_cache_age = "1d"
+
+# A link to a heading must name one that exists.
+include_fragments = "anchor-only"
+
+# Check hidden paths such as .github/ too, but never .git/.
+hidden = true
+# CHANGELOG.md links to a release's tag before the tag is pushed.
+exclude_path = ['(^|/)\.git/', '^(\./)?lychee\.toml$', '^(\./)?CHANGELOG\.md$']
+
+extensions = ["md", "txt", "yml", "yaml", "toml"]
+
+exclude_loopback = true
+max_retries = 2
+timeout = 20
+
+# The repository's own pages answer 404 until it is first pushed and made
+# public; remove this exclusion then.
+exclude = ['^https://github\.com/michal-b-bozek/doskeep']

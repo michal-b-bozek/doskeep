@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# The changelog gate: run scripts/changelog in a throwaway git repository
+# with one feat, one fix, one security fix and one breaking feat, and check
+# what it prints. Added, Changed, Fixed and Security come in that order;
+# the breaking change is listed only under Changed, which it opens with the
+# **BREAKING:** marker, followed by its BREAKING CHANGE: footer as a
+# **Migration:** paragraph of its own. There is no perf commit, so Changed
+# must appear for the breaking change alone. The fix with the scope
+# security is listed only under Security, without its scope.
+#
+# It reads cog.toml from this checkout and writes nothing in it: neither
+# its history nor CHANGELOG.md. It finds cog from the checkout, through
+# mise when mise is installed, else on PATH, as a mise shim in the scratch
+# repository would find no tool, and passes it to scripts/changelog as COG.
+#
+# Usage: check-changelog
+#
+# Exit statuses: 0 the changelog is as expected, 1 when it differs or
+# scripts/changelog fails, 2 for a wrong argument, or 69 when the checkout
+# cannot be found, cog is missing, git cannot list its local settings, or
+# the throwaway repository cannot be set up.
+set -euo pipefail
+IFS=$'\n\t'
+# cd below must not print a directory or go to one CDPATH finds.
+unset CDPATH
+
+readonly EX_USAGE=2
+readonly EX_UNAVAILABLE=69
+
+# Set by main: the throwaway repository, which the EXIT trap removes.
+SCRATCH=""
+
+cleanup() {
+  if [[ -n ${SCRATCH} ]]; then
+    rm -rf -- "${SCRATCH}"
+  fi
+}
+
+# Stops the gate with status 69, for a step that is not the check itself.
+say_unavailable() {
+  printf 'check-changelog: %s\n' "$1" >&2
+  exit "${EX_UNAVAILABLE}"
+}
+
+commit() {
+  git commit -q --no-verify --allow-empty -m "$1" ||
+    say_unavailable "could not commit '${1%%$'\n'*}' in ${SCRATCH}"
+}
+
+# The release section scripts/changelog prints, with each commit link
+# dropped, as the ids differ on every run.
+expected() {
+  cat << 'EOF'
+## [Unreleased]
+
+### Added
+
+- **cli:** Add the bar command
+
+### Changed
+
+- **BREAKING:** **cli:** Remove the foo command
+
+  **Migration:** Run bar where you ran foo.
+
+### Fixed
+
+- **loader:** Read empty recipes
+
+### Security
+
+- Refuse archive members that leave the game folder
+EOF
+}
+
+main() {
+  if (($# != 0)); then
+    printf 'usage: check-changelog\n' >&2
+    return "${EX_USAGE}"
+  fi
+  # The checkout this script is in, wherever it is run from.
+  local here="${BASH_SOURCE[0]%/*}" top
+  if [[ ${here} == "${BASH_SOURCE[0]}" ]]; then
+    here=.
+  fi
+  top=$(cd -- "${here}/.." && pwd -P) ||
+    say_unavailable "could not find the checkout from ${here}"
+
+  local cog=''
+  if command -v mise > /dev/null 2>&1; then
+    cog=$(cd -- "${top}" && mise which cog 2> /dev/null) || cog=''
+  fi
+  if [[ -z ${cog} ]]; then
+    cog=$(command -v cog) || cog=''
+  fi
+  if [[ ${cog} != /* ]]; then
+    say_unavailable 'cog is not installed; run mise install'
+  fi
+
+  # The scratch repository answers to no setting from this checkout, from
+  # a git hook that runs this gate, or from the person's git config, and
+  # takes no hooks: it is made without a template and commits skip them.
+  local listed
+  local -a vars=()
+  listed=$(git rev-parse --local-env-vars) ||
+    say_unavailable 'git rev-parse --local-env-vars failed'
+  if [[ -n ${listed} ]]; then
+    mapfile -t vars <<< "${listed}"
+    unset "${vars[@]}"
+  fi
+  unset GIT_TEMPLATE_DIR
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+  export GIT_AUTHOR_NAME=Example GIT_AUTHOR_EMAIL=author@example.com
+  export GIT_COMMITTER_NAME=Example GIT_COMMITTER_EMAIL=author@example.com
+
+  trap cleanup EXIT
+  SCRATCH=$(mktemp -d -t doskeep-changelog.XXXXXX) ||
+    say_unavailable 'could not make a directory for the throwaway repository'
+  # An absolute path, so the EXIT trap still finds a relative TMPDIR's
+  # directory after the cd below. If this fails, SCRATCH keeps the path
+  # mktemp gave, which is still right from here.
+  local abs
+  abs=$(cd -- "${SCRATCH}" && pwd -P) ||
+    say_unavailable "could not find the throwaway repository at ${SCRATCH}"
+  SCRATCH="${abs}"
+  cp -- "${top}/cog.toml" "${SCRATCH}/cog.toml" ||
+    say_unavailable "could not copy cog.toml to ${SCRATCH}"
+  cd -- "${SCRATCH}" || say_unavailable "could not enter ${SCRATCH}"
+  git init -q --template= -b main ||
+    say_unavailable "git could not make a repository in ${SCRATCH}"
+  commit 'feat(cli): add the bar command'
+  commit 'fix(loader): read empty recipes'
+  commit 'fix(security): refuse archive members that leave the game folder'
+  commit $'feat(cli)!: remove the foo command\n\nBREAKING CHANGE: Run bar where you ran foo.'
+
+  local out section want
+  want=$(expected)
+  if ! out=$(COG="${cog}" "${top}/scripts/changelog" --stdout); then
+    printf 'check-changelog: scripts/changelog failed\n' >&2
+    return 1
+  fi
+  section=$(sed -n '/^## \[Unreleased\]/,/^\[unreleased\]:/p' <<< "${out}" |
+    sed -e '/^\[unreleased\]:/d' -e 's/ (\[[0-9a-f]\{7\}\]([^)]*))$//')
+  if [[ ${section} != "${want}" ]]; then
+    printf 'check-changelog: scripts/changelog printed this:\n%s\n' "${out}" >&2
+    printf 'check-changelog: but this section was expected:\n%s\n' "${want}" >&2
+    return 1
+  fi
+  printf 'check-changelog: sections, BREAKING: marker, migration note and Security as expected\n'
+}
+
+main "$@"

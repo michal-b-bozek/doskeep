@@ -1,0 +1,173 @@
+# Contributing to doskeep
+
+doskeep is selfware: written for my own machines and shared as-is, with no support and no roadmap (see the [README](README.md)).
+Questions, ideas and recipes are welcome as issues, and they are read when there is time.
+If you need it to work differently sooner, you are welcome to fork it, as the [MIT licence](LICENSE) allows.
+
+This guide covers set-up, the gates, writing, commits, releases, issues, pull requests and keeping doskeep vendor-neutral.
+
+## Before you start
+
+Read the decision records and the reference pages that a change touches before you design it.
+A change that fits the accepted decisions needs no new one.
+A new or reversed decision needs a new decision record, or a change to an accepted one.
+A new command, setting or file format also needs a new decision record, or a change to an accepted one.
+A change's spec, test plan and research go in a folder under `changes/`.
+For a larger change, open an issue first, so the approach can be agreed before you write the code.
+
+By contributing, you agree that your work is licensed under the [MIT License](LICENSE), and you state it with a sign-off on every commit (see [Sign-off](#sign-off)).
+
+## Set up
+
+You need git and [mise](https://mise.jdx.dev/getting-started.html) 2026.10.3 or later.
+mise installs the exact tool versions pinned in `mise.toml`, Python and uv included, and runs every gate as a task.
+
+```sh
+mise trust
+mise install
+mise run setup
+```
+
+`mise run setup` creates the virtual environment from `uv.lock`.
+
+mise reads `mise.toml` only after `mise trust`.
+With mise's `paranoid` setting, every change to `mise.toml` takes the trust away again.
+So run `mise trust` after a pull or checkout that changes `mise.toml`.
+
+## Run the gates
+
+```sh
+mise run check
+```
+
+This runs every gate, as CI does.
+`mise run <gate>` runs one gate, and `mise tasks` lists every task.
+
+| Task | Checks |
+| --- | --- |
+| `lint` | Python (ruff), shell scripts (shellcheck), Markdown (rumdl) and workflows (actionlint, zizmor) |
+| `format:check` | the format of Python, shell scripts and Markdown |
+| `typecheck` | basedpyright in strict mode |
+| `test` | the unit tests |
+| `docs:check` | links in the Markdown, YAML and TOML files; needs the network |
+| `secrets` | gitleaks over the git history |
+| `changelog:check` | the changelog's sections, Security included, and the **BREAKING:** marker and **Migration:** note, rendered from a throwaway repository |
+| `commits` | commit headers, sign-off, and no fixup or merge commits |
+
+`mise run format:fix` rewrites the files the format checks would change.
+
+### Optional git hooks
+
+```sh
+mise run hooks:install
+```
+
+lefthook then scans staged changes for secrets before a commit, checks each commit message, and runs `mise run check` before a push.
+The hooks save a round trip to CI, but they are only a convenience.
+CI is the authority, and no rule lives only in a hook.
+lefthook is the only tool that writes `.git/hooks`, so do not also run `cog install-hook`.
+
+cocogitto needs a git identity: `cog` stops with a panic, not an error message, when `user.name` or `user.email` is unset.
+
+## Writing
+
+- Markdown has one sentence per line, never wrapped.
+  Shorten a long sentence rather than break it; `mise run format:fix` reflows it.
+- Python follows the ruff and basedpyright settings in `ruff.toml` and `pyproject.toml`.
+  Every file under `src/` starts with an `SPDX-License-Identifier: MIT` line.
+- Shell scripts are bash, with `set -euo pipefail`, and pass shellcheck and shfmt.
+- Examples use invented data, such as `example.com`.
+  Recipes and tests never need real game data.
+
+## Commits
+
+Commits are the record of the project: reviewers read each one, and the reason for a change belongs in its message.
+
+- Make each commit one logical change that leaves the gates passing.
+- Write the header in the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) form `type(scope): summary`: at most 72 characters, in the imperative, with no full stop at the end.
+  The types are `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`.
+  The scope is an area, such as `cli`, `loader`, `packaging`, `adr` or `ci`.
+  Leave it out when a change spans areas.
+- In the body, say why, wrapped at 72 characters.
+- Give a change that users will notice the type `feat`, `fix` or `perf`.
+- Mark a breaking change with `!` after the scope, and with a `BREAKING CHANGE:` footer saying how to migrate.
+  The changelog prints that footer as the item's **Migration:** paragraph.
+  A breaking change is one that makes something users, scripts or recipes rely on stop working as before.
+  Removing a public surface, such as a flag or a recipe field, is a breaking change: type it `feat!`, as in `feat(cli)!: remove the --foo flag`.
+- Give a fix for a security problem the scope `security`, as in `fix(security): refuse archive members that leave the game folder`.
+- Add a `Co-authored-by:` trailer for each other author, human or tool.
+- A commit that adds, changes or removes a public surface says so in footer lines in its trailer block, before any `Co-authored-by:` and `Signed-off-by:` lines.
+  Each line starts `added:`, `changed:` or `removed:`, followed by what the commit touches.
+  A public surface is anything that users, scripts or recipes rely on by name: commands, subcommands and flags, `DOSKEEP_*` settings, file formats and installed paths, package names, recipe ids, profiles and mise tasks.
+  Every commit that touches one needs such a line, so that reviewers can check the diff against it.
+  Keep each line under 72 characters, and write several lines rather than one long one.
+- Link only to public pages that last.
+
+The `commits` gate checks each header with cocogitto.
+It checks each sign-off, and that there are no fixup or merge commits, with `scripts/check-signoff`.
+Reviewers check the rest.
+
+The gate checks every commit on `HEAD`.
+To check only some commits, as CI does for a pull request, set `DOSKEEP_RANGE` to a revision range, such as `origin/main..HEAD`:
+
+```sh
+DOSKEEP_RANGE=origin/main..HEAD mise run commits
+```
+
+### Sign-off
+
+Every commit carries a `Signed-off-by:` trailer, with your name and the email that git records as the commit's author.
+It states that you may submit the work under its licence ([Developer Certificate of Origin](https://developercertificate.org/)).
+`git commit -s` adds it.
+
+## Releases
+
+The maintainer makes a release on an up-to-date `main` with no uncommitted changes:
+
+```sh
+mise run release:dry-run
+mise run release
+git push --atomic origin main vX.Y.Z
+```
+
+`mise run release:dry-run` shows the next version and the changelog, with the new entries under Unreleased, and writes nothing.
+`mise run release` runs every gate, then cocogitto picks the version from the commits since the last tag and writes it into `pyproject.toml`.
+It then runs `uv lock`, which refreshes the copy in `uv.lock`.
+Then `mise run release` writes `CHANGELOG.md`, through cog's post-bump hooks and `scripts/changelog`, and leaves a `chore(version): vX.Y.Z` commit with a sign-off and a tag `vX.Y.Z`.
+It pushes nothing, so read the commit and the changelog before you push them together.
+If it fails before cocogitto makes its commit, discard the version files its hooks changed with `git restore --staged --worktree -- pyproject.toml uv.lock`, fix the cause, and run it again.
+If it fails after cocogitto has made the commit, the commit has no sign-off: remove it and its tag with `git tag -d vX.Y.Z && git reset --hard HEAD~1`, fix the cause, and run it again.
+
+`CHANGELOG.md` is written from the commit headers, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, and never edited by hand.
+A `feat` commit is listed under Added, `perf` under Changed, `fix` under Fixed, and `fix(security)` under Security alone; the other types are left out.
+A breaking change, whatever its type or scope, is listed only under Changed, before the rest, marked **BREAKING:**.
+Its `BREAKING CHANGE:` footer follows as a paragraph of its own, opened by **Migration:**.
+The first release creates the file.
+
+## Issues
+
+An issue carries one status label at a time.
+The labels say where an issue stands.
+They promise no timetable.
+
+| Label | Meaning |
+| --- | --- |
+| `triage` | New, and not looked at yet |
+| `backlog` | Accepted, but not ready to start |
+| `todo` | Ready: someone could start without more questions |
+| `in progress` | Someone is working on it |
+
+A finished issue loses its status label, and is closed with a comment saying what was done.
+
+## Pull requests
+
+- Rebase your branch on the latest `main`, rather than merging `main` into it.
+- Push each review fix as a fixup commit for the commit it fixes, with `git commit -s --fixup=<commit>`.
+  Once the reviewers approve, fold the fixups in with `git rebase --autosquash origin/main`.
+  The commit gate fails while a fixup commit remains.
+- `main` takes rebase merges only.
+
+## Keep doskeep vendor-neutral
+
+doskeep holds nothing specific to a private organisation: no internal names, hosts, emails, products or ids in files, commit messages, or branch and tag names.
+Never copy text from private notes into the tree; write it again in your own words.

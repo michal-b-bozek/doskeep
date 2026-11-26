@@ -1,0 +1,79 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.basedpyright_cache/
+*.egg-info/
+# mise pins the interpreter; a stray .python-version would disagree with it.
+.python-version
+
+# Build output: doskeep's own packages and the game packages it builds.
+# Game packages hold the user's game data and are never committed.
+/build/
+/dist/
+/out/
+*.rpm
+*.deb
+# pybuild writes its scratch tree at the repository root.
+/.pybuild/
+# debhelper's staging trees and bookkeeping beside debian/.
+/debian/.debhelper/
+/debian/tmp/
+/debian/doskeep/
+/debian/doskeep-runtime/
+/debian/python3-doskeep/
+/debian/files
+/debian/*.substvars
+/debian/*.debhelper.log
+/debian/debhelper-build-stamp
+
+# Game media never enters the repository. Bracket forms, because DOS-era
+# media is often upper-cased and these patterns are case-sensitive.
+# Disc images, and the .mds sheets and .mdf data files doskeep refuses but
+# a person may still hold; every archive doskeep unpacks; and game data
+# files and programs. tests/unit/test_release_metadata.py checks that every
+# media suffix doskeep accepts is here.
+*.[iI][sS][oO]
+*.[cC][uU][eE]
+*.[bB][iI][nN]
+*.[iI][mM][gG]
+*.[mM][dD][sS]
+*.[mM][dD][fF]
+*.[zZ][iI][pP]
+*.[tT][aA][rR]
+*.[gG][zZ]
+*.[tT][gG][zZ]
+*.[bB][zZ]2
+*.[xX][zZ]
+*.7[zZ]
+*.[rR][aA][rR]
+*.[lL][hH][aA]
+*.[aA][rR][jJ]
+*.[cC][aA][bB]
+*.[pP][aA][kK]
+*.[eE][xX][eE]
+*.[cC][oO][mM]
+*.[bB][aA][tT]
+
+# Tool caches
+.lycheecache
+.rumdl_cache/
+
+# Local overrides and per-task working state
+.claude/settings.local.json
+mise.local.toml
+.mise.local.toml
+.env
+.env.*
+!.env.example
+.task-record.md
+.tickets/
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store

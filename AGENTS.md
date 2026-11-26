@@ -1,0 +1,50 @@
+# Agent operating contract
+
+## Where am I?
+
+The root of doskeep, a tool that turns DOS-era game media a person owns into RPM and deb packages that run the game under DOSBox Staging ([README](README.md)).
+`doskeep` builds the packages; `doskeep-run` launches an installed game.
+
+## What belongs to this layer?
+
+The whole repository, including doskeep's own packaging.
+Paths with a nearer `AGENTS.md` are routed below.
+The rest are owned here, and listed in [layer-map.md](layer-map.md).
+People and agents follow the same rules: [CONTRIBUTING.md](CONTRIBUTING.md) says how to work, and this file routes to it and adds what matters most to agents.
+
+## Local boundaries
+
+A lower `AGENTS.md` adds or narrows rules for its own paths and never weakens one from this file.
+
+- Packages doskeep builds hold the user's game data: never commit, publish or upload one, or any game archive or disc image.
+- doskeep never uses the network, and nothing it ships may download anything.
+- Keep files, commit messages, and branch and tag names vendor-neutral: nothing specific to a private organisation, and invented examples such as `example.com`.
+- Commit messages and other published text link only to public, lasting pages, never to an agent session.
+- Push, open a pull request, or merge one only when a person asks.
+
+## Routing
+
+| Change | Destination | Rule or reference |
+| --- | --- | --- |
+| A change's spec, test plan or research, in a folder `YYYY-MM-DD-short-title/` | `changes/` | the spec template in the change folders |
+| A tool pin or a task, then `mise lock` for a pin | `mise.toml` | [CONTRIBUTING.md](CONTRIBUTING.md#run-the-gates) |
+| A rule for contributors | `CONTRIBUTING.md` | one rule in one place, linked from here |
+| Any path owned directly by this layer | `layer-map.md` | its ownership table |
+
+## How to work
+
+mise is the task runner.
+Use `mise run …` rather than the tools it pins, and run `mise tasks` before you invent a command.
+
+- **Verification:** `mise run check` runs every gate, as CI does.
+- **Trust:** after a change to `mise.toml`, run `mise trust`.
+- **Per-commit checks:** check commits out one by one in a separate `git worktree` and run `mise run check` there.
+- **Markdown:** one sentence per line, never wrapped.
+- **Commits:** follow [CONTRIBUTING.md](CONTRIBUTING.md#commits): sign off with `git commit -s`, and credit yourself with a `Co-authored-by:` trailer.
+- **Releases:** only when a person asks, with `mise run release` as [CONTRIBUTING.md](CONTRIBUTING.md#releases) says; never edit `CHANGELOG.md` by hand.
+
+## Self-update and layer growth
+
+Keep this file on five questions: where an agent is, what the layer owns, which boundaries hold, where a change goes, and how to do and verify it.
+Update the routing table and `layer-map.md` in the same change that adds, moves or removes a path.
+Past 100 lines, give a directory with its own boundary its own `AGENTS.md` and route to it from here.

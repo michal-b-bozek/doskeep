@@ -1,0 +1,41 @@
+{#- scripts/changelog renders each release with this cog template.
+
+A release lists its feat, perf and fix commits under Added, Changed, Fixed
+and Security, in Keep a Changelog's order (the first three titles are in
+cog.toml); the other types are left out. A fix with the scope security is
+listed only under Security, without its scope. A breaking change, whatever
+its type or scope, is listed only under Changed, before the rest, with the
+**BREAKING:** marker; its BREAKING CHANGE: footer follows as a paragraph of
+its own within the item, opened by **Migration:**. A removal of a public
+surface is a breaking change, so it is listed there too. When Changed holds
+a breaking change, a blank line separates each of its items, so the list
+stays loose throughout. -#}
+{%- if version.tag -%}
+## [{{ version.tag | trim_start_matches(pat="v") }}] - {{ date | date(format="%Y-%m-%d") }}
+{%- else -%}
+## [Unreleased]
+{%- endif %}
+{% set breaking = commits | filter(attribute="breaking_change", value=true) -%}
+{% set fixes = commits | filter(attribute="type", value="Fixed") | filter(attribute="breaking_change", value=false) -%}
+{% set security = fixes | filter(attribute="scope", value="security") -%}
+{% for title in ["Added", "Changed", "Fixed", "Security"] -%}
+{% if title == "Security" %}{% set listed = security -%}
+{% else %}{% set listed = commits | filter(attribute="type", value=title) | filter(attribute="breaking_change", value=false) -%}
+{% endif %}
+{%- if title == "Fixed" %}{% set shown = listed | length - security | length %}{% else %}{% set shown = listed | length %}{% endif -%}
+{% if shown > 0 or title == "Changed" and breaking %}
+### {{ title }}
+{% if title == "Changed" %}{% for commit in breaking %}
+
+- **BREAKING:** {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.summary | upper_first }} ([{{ commit.id | truncate(length=7, end="") }}]({{ repository_url }}/commit/{{ commit.id }}))
+{%- for footer in commit.footers %}{% if footer.footer and footer.footer.token is matching("^BREAKING[ -]CHANGE$") %}
+
+  **Migration:** {{ footer.footer.content | split(pat="\n") | join(sep="\n  ") }}
+{%- endif %}{% endfor %}
+{%- endfor %}{% endif %}
+{%- for commit in listed %}{% if title != "Fixed" or commit.scope != "security" %}
+{% if title == "Changed" and breaking %}
+{% endif %}- {% if commit.scope and title != "Security" %}**{{ commit.scope }}:** {% endif %}{{ commit.summary | upper_first }} ([{{ commit.id | truncate(length=7, end="") }}]({{ repository_url }}/commit/{{ commit.id }}))
+{%- endif %}{%- endfor %}
+{% endif -%}
+{% endfor -%}

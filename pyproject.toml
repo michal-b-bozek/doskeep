@@ -1,0 +1,104 @@
+[build-system]
+# A lower bound that Fedora 43 and Debian 13 both meet (1.27.0), as their
+# packages build with the distribution's hatchling; uv pins it below.
+requires = ["hatchling>=1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "doskeep"
+version = "0.1.0"
+description = "Build installable Linux packages of DOS games from media you own"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13"
+# Lower bounds that Fedora 43 and Debian 13 both meet: doskeep ships as
+# distribution packages, which take these from the distribution.
+dependencies = ["click>=8.1.7", "PyYAML>=6.0.2", "typer>=0.15.2"]
+
+[[project.authors]]
+name = "Michał Bogusław Bożek"
+
+[project.urls]
+Homepage = "https://github.com/michal-b-bozek/doskeep"
+Source = "https://github.com/michal-b-bozek/doskeep"
+Issues = "https://github.com/michal-b-bozek/doskeep/issues"
+
+[dependency-groups]
+dev = [
+    "basedpyright==1.40.2",
+    "pytest==9.2.0",
+    # Optional at run time: icon conversion falls back to a stock icon
+    # without it. Pinned at Debian 13's version so the tests see it.
+    "pillow==11.1.0",
+]
+
+[tool.uv]
+# Lock the direct runtime dependencies at their lower bounds, the versions
+# the oldest supported distribution ships, so the tests run against those.
+# lowest-direct lowers only direct dependencies: transitive ones, such as
+# rich, resolve to the newest. The container suites cover the versions the
+# distributions really ship.
+resolution = "lowest-direct"
+# The build environment that builds doskeep for development and CI:
+# hatchling and everything it needs, each a release at least a week old.
+build-constraint-dependencies = [
+    "hatchling==1.33.0",
+    "packaging==26.4",
+    "pathspec==1.1.1",
+    "pluggy==1.7.0",
+    "tomlkit==0.15.3",
+    "trove-classifiers==2026.9.21.13",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/doskeep"]
+
+[tool.basedpyright]
+pythonVersion = "3.13"
+include = ["src", "tests"]
+exclude = ["**/.venv", "**/__pycache__", "build", "dist"]
+typeCheckingMode = "strict"
+strictDictionaryInference = true
+strictListInference = true
+strictSetInference = true
+reportMissingImports = true
+reportMissingTypeStubs = true
+reportPrivateImportUsage = true
+reportPrivateLocalImportUsage = true
+reportIgnoreCommentWithoutRule = true
+reportUnnecessaryTypeIgnoreComment = true
+reportAny = true
+reportExplicitAny = true
+reportMissingParameterType = true
+reportUnknownArgumentType = true
+reportUnknownVariableType = true
+reportUntypedBaseClass = true
+reportUntypedClassDecorator = true
+reportUntypedFunctionDecorator = true
+reportUntypedNamedTuple = true
+reportImplicitStringConcatenation = true
+reportUnnecessaryIsInstance = true
+reportUnreachable = true
+reportUnusedCallResult = true
+
+[tool.pytest.ini_options]
+minversion = "8"
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+    "--showlocals",
+    "--tb=short",
+    "--import-mode=importlib",
+]
+testpaths = ["tests/unit"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+markers = [
+    "unit: fast, isolated tests",
+    "slow: tests that take more than about a second",
+]
+xfail_strict = true
+filterwarnings = ["error"]
+log_auto_indent = true

@@ -1,0 +1,59 @@
+# cocogitto: the Conventional Commits check, version bumps and the
+# release commit.
+#
+# There is no tag yet, so cog checks every commit. At the first tag, two
+# things change together: from_latest_tag below becomes true, and
+# `cog check` in mise.toml gains --from-latest-tag.
+from_latest_tag = false
+ignore_merge_commits = false
+ignore_fixup_commits = false
+branch_whitelist = ["main"]
+tag_prefix = "v"
+
+# A bump runs the gates, then a sed writes the version into pyproject.toml.
+pre_bump_hooks = [
+  "mise run check",
+  "sed -i 's/^version = \".*\"/version = \"{{version}}\"/' pyproject.toml",
+  "uv lock",
+]
+
+# cog's bump commit has no Signed-off-by: trailer, and its changelog is
+# not in the Keep a Changelog form. So cog writes its own changelog to
+# build/, and once it has made the bump commit and the tag, these hooks
+# write CHANGELOG.md with scripts/changelog, fold it into the commit with
+# a sign-off, and move the tag, which nothing has seen yet, onto that
+# commit. cog opens its file before any hook runs, so `mise run release`
+# makes build/ first.
+post_bump_hooks = [
+  "rm -f build/cog-changelog.md",
+  "scripts/changelog",
+  "git add CHANGELOG.md",
+  "git commit --amend --no-edit --signoff",
+  "git tag -f {{version_tag}}",
+]
+
+[changelog]
+path = "build/cog-changelog.md"
+template = "remote"
+remote = "github.com"
+owner = "michal-b-bozek"
+repository = "doskeep"
+
+# The ten commit types of CONTRIBUTING.md, with Keep a Changelog section
+# names for the three that reach the changelog; scripts/changelog.tera lists
+# those three names, and adds Security for a fix with the scope security.
+[commit_types]
+feat = { changelog_title = "Added" }
+fix = { changelog_title = "Fixed" }
+perf = { changelog_title = "Changed" }
+docs = { changelog_title = "", omit_from_changelog = true }
+refactor = { changelog_title = "", omit_from_changelog = true }
+test = { changelog_title = "", omit_from_changelog = true }
+build = { changelog_title = "", omit_from_changelog = true }
+ci = { changelog_title = "", omit_from_changelog = true }
+chore = { changelog_title = "", omit_from_changelog = true }
+revert = { changelog_title = "", omit_from_changelog = true }
+# An empty table removes cog's built-in style type, so `cog verify` and
+# `cog check` refuse a style: commit (checked with cog 7.0.0); the commits
+# task in mise.toml fails if that ever stops being true.
+style = {}

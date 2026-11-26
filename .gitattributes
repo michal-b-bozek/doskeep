@@ -1,0 +1,41 @@
+# LF line endings for every text file.
+* text=auto eol=lf
+
+# Lockfiles are generated; collapse them in diffs.
+uv.lock linguist-generated=true
+mise.lock linguist-generated=true
+
+# Shell scripts run inside Linux containers and on Linux hosts.
+*.sh text eol=lf
+/scripts/** text eol=lf
+/tests/container/* text eol=lf
+
+# Binary formats that may appear in tests or docs.
+*.png binary
+*.ico binary
+*.whl binary
+*.pyc binary
+
+# Game media never enters the repository (.gitignore is the barrier).
+# If it is ever force-added, git treats it as binary. A .cue sheet is text;
+# a DOS .bat file is text too, but binary keeps its CRLF line endings.
+*.[iI][sS][oO] binary
+*.[bB][iI][nN] binary
+*.[iI][mM][gG] binary
+*.[mM][dD][sS] binary
+*.[mM][dD][fF] binary
+*.[zZ][iI][pP] binary
+*.[tT][aA][rR] binary
+*.[gG][zZ] binary
+*.[tT][gG][zZ] binary
+*.[bB][zZ]2 binary
+*.[xX][zZ] binary
+*.7[zZ] binary
+*.[rR][aA][rR] binary
+*.[lL][hH][aA] binary
+*.[aA][rR][jJ] binary
+*.[cC][aA][bB] binary
+*.[pP][aA][kK] binary
+*.[eE][xX][eE] binary
+*.[cC][oO][mM] binary
+*.[bB][aA][tT] binary
