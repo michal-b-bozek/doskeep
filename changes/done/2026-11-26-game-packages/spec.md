@@ -1,9 +1,11 @@
 # Game packages
 
-`doskeep.packaging` wraps a staged tree in an RPM, with `rpmbuild`, or a deb, with `dpkg-deb`, one module per format, so a game installs, upgrades and uninstalls like any other package ([ADR 8](../../docs/adr/0008-build-distribution-packages-rather-than-extend-game-data-packager.md)).
-A game package holds data its owner may not pass on, so it is marked as proprietary game data ([ADR 3](../../docs/adr/0003-licence-and-contributions.md)), and its command starts with `doskeep-` ([ADR 12](../../docs/adr/0012-prefix-game-commands-with-doskeep.md)).
+Implemented 2026-11-26; not maintained: the code and its tests are current.
 
-The pull request that builds it edits [Icons](../../docs/reference/recipes.md#icons) in the recipe reference and adds to ADR 3 that a shipped recipe's icon stays MIT inside a game package.
+`doskeep.packaging` wraps a staged tree in an RPM, with `rpmbuild`, or a deb, with `dpkg-deb`, one module per format, so a game installs, upgrades and uninstalls like any other package ([ADR 8](../../../docs/adr/0008-build-distribution-packages-rather-than-extend-game-data-packager.md)).
+A game package holds data its owner may not pass on, so it is marked as proprietary game data ([ADR 3](../../../docs/adr/0003-licence-and-contributions.md)), and its command starts with `doskeep-` ([ADR 12](../../../docs/adr/0012-prefix-game-commands-with-doskeep.md)).
+
+The pull request that builds it edits [Icons](../../../docs/reference/recipes.md#icons) in the recipe reference and adds to ADR 3 that a shipped recipe's icon stays MIT inside a game package.
 No reference page describes the installed layout yet, so this spec names the paths.
 
 ## Acceptance criteria
