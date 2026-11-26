@@ -1,9 +1,11 @@
 # Recipe format
 
-`recipe.py` loads a recipe, the one place where data from outside the code enters doskeep, into typed values, and reports each bad field against its file and field.
-`config.py` reads doskeep's settings from the environment once, into one frozen settings object, and fails before any side effect; recipe directories are layered and checked ([ADR 14](../../docs/adr/0014-layer-recipe-directories-and-validate-them.md)), and a recipe holds no download address and no checksum ([ADR 13](../../docs/adr/0013-doskeep-never-uses-the-network-it-packages-only-media-you-supply.md)).
+Implemented 2026-11-26; not maintained: the code and its tests are current.
 
-The pull request that builds it adds `docs/reference/recipes.md`, which holds the recipe format.
+`recipe.py` loads a recipe, the one place where data from outside the code enters doskeep, into typed values, and reports each bad field against its file and field.
+`config.py` reads doskeep's settings from the environment once, into one frozen settings object, and fails before any side effect; recipe directories are layered and checked ([ADR 14](../../../docs/adr/0014-layer-recipe-directories-and-validate-them.md)), and a recipe holds no download address and no checksum ([ADR 13](../../../docs/adr/0013-doskeep-never-uses-the-network-it-packages-only-media-you-supply.md)).
+
+The pull request that builds it adds [the recipe reference](../../../docs/reference/recipes.md), which holds the recipe format.
 No reference page describes the settings yet, so this spec writes them in full.
 
 ## Acceptance criteria
@@ -22,7 +24,7 @@ No reference page describes the settings yet, so this spec writes them in full.
 
 ### Fields
 
-5. The fields, their defaults and what each means are as `docs/reference/recipes.md` says, edited with the code; a recipe with only the required fields takes every default.
+5. The fields, their defaults and what each means are as [the recipe reference](../../../docs/reference/recipes.md) says, edited with the code; a recipe with only the required fields takes every default.
    Test: `tests/unit/test_recipe.py` `test_a_minimal_recipe_loads_with_every_default`, `test_a_disc_game_loads`, `test_profiles_may_be_a_list_or_one_name`, `test_a_literal_dosbox_conf_block_loads`
 6. IF a recipe has a field, or a key inside a block, that the page does not list, THEN it is refused as an unknown field.
    `source.url`, `source.sha256` and `checksum` are refused this way, since no recipe holds a download address or a checksum.
