@@ -1,7 +1,7 @@
 """The facts the repository repeats in several places agree.
 
-The licence is stated wherever a packaging tool reads it, and the ADR
-index lists every ADR.
+The licence is stated wherever a packaging tool reads it, every shipped
+source file names it, and the ADR index lists every ADR.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ pytestmark = pytest.mark.unit
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 LICENCE: Final = "MIT"
+SPDX_HEADER: Final = f"# SPDX-License-Identifier: {LICENCE}"
 
 # Each file, with a pattern whose one group is the licence it states.
 LICENCE_HOMES: Final = {
@@ -53,6 +54,18 @@ def test_the_licence_file_is_the_mit_licence() -> None:
     first = (ROOT / "LICENSE").read_text(encoding="utf-8").splitlines()[0]
 
     assert first == "MIT License"
+
+
+def test_every_source_file_under_src_starts_with_the_spdx_header() -> None:
+    shipped = sorted((ROOT / "src").rglob("*.py"))
+    assert shipped
+    missing = [
+        path.relative_to(ROOT).as_posix()
+        for path in shipped
+        if path.read_text(encoding="utf-8").partition("\n")[0] != SPDX_HEADER
+    ]
+
+    assert missing == []
 
 
 def test_every_adr_is_a_numbered_entry_of_the_index() -> None:

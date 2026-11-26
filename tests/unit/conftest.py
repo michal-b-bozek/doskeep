@@ -1,0 +1,151 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import re
+import tempfile
+from typing import TYPE_CHECKING, Final, Protocol
+
+import pytest
+import yaml
+
+from doskeep import recipe
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+# Variables doskeep reads, cleared before every test so the developer's own
+# environment cannot change a result.
+READ_VARIABLES = (
+    "DOSKEEP_RECIPE_DIR",
+    "DOSKEEP_PROFILE_DIR",
+    "DOSKEEP_GAMES_DIR",
+    "DOSKEEP_BASE_CONF",
+    "DOSKEEP_DOSBOX",
+    "DOSKEEP_LOG_LEVEL",
+    "DEBFULLNAME",
+    "DEBEMAIL",
+    "NAME",
+    "EMAIL",
+)
+
+MINIMAL: dict[str, object] = {
+    "id": "demo",
+    "name": "Demo",
+    "summary": "A demonstration game",
+    "run": {"exec": "DEMO.EXE"},
+}
+
+UNPRIVILEGED: Final = "needs_unprivileged"
+
+ROOT: Final = Path(__file__).resolve().parents[2]
+
+
+class RecipeWriter(Protocol):
+    def __call__(self, text: str | None = None, /, **fields: object) -> Path: ...
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line(
+        "markers",
+        f"{UNPRIVILEGED}: relies on file modes denying access, which root ignores",
+    )
+
+
+def pytest_sessionstart(session: pytest.Session) -> None:
+    """Refuse to run as root in CI, where skipped tests would go unnoticed."""
+    del session
+    if os.environ.get("CI") and os.geteuid() == 0:
+        pytest.exit(
+            "the unit suite must not run as root in CI: root ignores file modes, "
+            + f"so every test marked {UNPRIVILEGED} would be skipped",
+            returncode=pytest.ExitCode.USAGE_ERROR,
+        )
+
+
+def pytest_runtest_setup(item: pytest.Item) -> None:
+    if item.get_closest_marker(UNPRIVILEGED) is not None and os.geteuid() == 0:
+        pytest.skip("root ignores the file modes this test relies on")
+
+
+@pytest.fixture(autouse=True)
+def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run every test in its own directory with doskeep's settings unset.
+
+    Temporary directories, such as build and inspect trees, go to `scratch`
+    in the test's own directory, so a test can check what was left behind.
+    """
+    for name in READ_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "home/.local/share"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "home/.config"))
+    monkeypatch.chdir(tmp_path)
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+    assert os.environ["HOME"].startswith(str(tmp_path))
+
+
+def _no_home() -> Path:
+    raise RuntimeError("Could not determine home directory.")
+
+
+@pytest.fixture
+def no_home() -> Callable[[], Path]:
+    """Return a stand-in for Path.home on a machine where the user has none."""
+    return _no_home
+
+
+@pytest.fixture
+def profiles(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Write two DOSBox profiles, and point DOSKEEP_PROFILE_DIR at them.
+
+    `dualopl2.conf` ends without a newline, as a hand-written file may.
+    """
+    directory = tmp_path / "profiles"
+    directory.mkdir()
+    _ = (directory / "ega.conf").write_text("[dosbox]\nmachine = ega\n", "utf-8")
+    _ = (directory / "dualopl2.conf").write_text(
+        "[sblaster]\noplmode = dualopl2", "utf-8"
+    )
+    monkeypatch.setenv("DOSKEEP_PROFILE_DIR", str(directory))
+    return directory
+
+
+# A top-level `id:` line holding a valid id, bare or quoted, with an optional
+# comment after it, as `doskeep inspect --draft` writes it.
+ID_LINE: Final = re.compile(
+    rf"^id:[ \t]*([\"']?)({recipe.ID_RE.pattern})\1(?:[ \t]+#.*)?[ \t]*$", re.MULTILINE
+)
+
+
+def _folder_name_for(text: str) -> str:
+    """Return the id a recipe's text holds, or `recipe` when it holds no valid one."""
+    found = ID_LINE.search(text)
+    return found.group(2) if found else "recipe"
+
+
+@pytest.fixture
+def write_recipe(tmp_path: Path) -> RecipeWriter:
+    """Write a recipe: raw YAML text, or the minimal recipe plus fields.
+
+    A field given as None is left out of the minimal recipe. Each recipe is
+    written as `<id>/recipe.yaml`, as `load` asks, in a directory of its own,
+    and the path of its `recipe.yaml` is returned.
+    """
+    counter = iter(range(1_000_000))
+
+    def write(text: str | None = None, /, **fields: object) -> Path:
+        directory = tmp_path / "written-recipes" / str(next(counter))
+        if text is None:
+            data = {**MINIMAL, **fields}
+            text = yaml.safe_dump(
+                {key: value for key, value in data.items() if value is not None}
+            )
+        path = directory / _folder_name_for(text) / "recipe.yaml"
+        path.parent.mkdir(parents=True)
+        _ = path.write_text(text, encoding="utf-8")
+        return path
+
+    return write
