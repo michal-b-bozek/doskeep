@@ -1,0 +1,29 @@
+name: Proposal
+description: A new recipe, a new or changed decision, or another improvement.
+labels: [triage, proposal]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Recipes are welcome; a pull request with the recipe is often the quickest way to propose one.
+        A new or reversed decision needs a new ADR or a change to an accepted one; see docs/adr/ and CONTRIBUTING.md.
+        Never attach game data, disc images or packages built from them, and never link to a place to download a game.
+        Use invented data such as example.com, not names or hosts from a private organisation.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing or hard today, and who it affects.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What you would change. For a recipe, name the game and the release you have.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

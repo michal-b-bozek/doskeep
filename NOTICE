@@ -1,0 +1,27 @@
+doskeep
+Copyright (c) 2026 Michał Bogusław Bożek and doskeep contributors
+
+doskeep is licensed under the MIT License; see LICENSE.
+
+This file lists the third-party material in the repository and its
+notices (ADR 3, docs/adr/0003-licence-and-contributions.md). Material
+listed here keeps its own licence.
+
+The lettering of the recipe icons, recipes/*/icon.svg, is drawn with
+letter outlines from these fonts under the SIL Open Font License,
+Version 1.1 (OFL-1.1). The icons are under the MIT License; the fonts
+themselves are not in the repository.
+
+- Liberation Serif Bold.
+  Digitized data copyright (c) 2010 Google Corporation
+    with Reserved Font Arimo, Tinos and Cousine.
+  Copyright (c) 2012 Red Hat, Inc.
+    with Reserved Font Name Liberation.
+- Kurale.
+  Copyright 2013 The Kurale Project Authors (edu@tipo.net.ar)
+
+Game packages that doskeep builds hold the user's own game data, which
+is not covered by doskeep's licence and is marked
+LicenseRef-Proprietary-Game-Data. The icon of a recipe doskeep ships
+stays under the MIT License in a game package, and the package says so.
+No game data is in this repository.

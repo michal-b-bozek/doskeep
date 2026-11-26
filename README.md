@@ -100,10 +100,11 @@ doskeep is for the DOSBox case, which game-data-packager does not cover.
 - New here: [Package your first game](docs/tutorials/getting-started.md).
 - Everything else: [the documentation](docs/README.md).
 - Working on doskeep: [CONTRIBUTING](CONTRIBUTING.md).
+  Security reports go through the [security policy](SECURITY.md).
 
 ## Licence
 
-doskeep is licensed under the [MIT License](LICENSE).
+doskeep is licensed under the [MIT License](LICENSE), and [NOTICE](NOTICE) says what that licence does not cover.
 It is provided as-is, with no warranty, as the licence says.
 
 The game data you package is not yours to share.

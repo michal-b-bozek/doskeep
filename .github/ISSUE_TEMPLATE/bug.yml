@@ -1,0 +1,32 @@
+name: Bug report
+description: Something in doskeep, its packages or a recipe does not work as documented.
+labels: [triage, bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report security problems privately, as the [security policy](https://github.com/michal-b-bozek/doskeep/security/policy) explains.
+        Never attach game data, disc images or packages built from them: describe the media instead, such as its file list from `doskeep inspect`.
+        Use invented data such as example.com, not names or hosts from a private organisation.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The commands, and their output; `--verbose` shows more of it.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: The doskeep commit or version, your distribution and its version, your DOSBox Staging version and where it came from, and the recipe and release of the game, if one is involved.
+    validations:
+      required: true

@@ -1,10 +1,12 @@
 # Contributing to doskeep
 
 doskeep is selfware: written for my own machines and shared as-is, with no support and no roadmap (see the [README](README.md)).
-Questions, ideas and recipes are welcome as issues, and they are read when there is time.
+Ideas and recipes are welcome through the Proposal [issue form](https://github.com/michal-b-bozek/doskeep/issues/new/choose), and bugs through the Bug report form; they are read when there is time.
+There is no form for questions: the [documentation](docs/README.md) is the support.
 If you need it to work differently sooner, you are welcome to fork it, as the [MIT licence](LICENSE) allows.
 
 This guide covers set-up, the gates, writing, commits, releases, issues, pull requests, proposing a recipe, and keeping doskeep vendor-neutral.
+Report security problems privately, as [SECURITY.md](SECURITY.md) explains, not in an issue.
 
 ## Before you start
 
@@ -178,6 +180,7 @@ They promise no timetable.
 | `todo` | Ready: someone could start without more questions |
 | `in progress` | Someone is working on it |
 
+A new issue gets `triage`, and its kind, `bug` or `proposal`, from the form it was opened with.
 A finished issue loses its status label, and is closed with a comment saying what was done.
 
 ## Pull requests
@@ -191,15 +194,59 @@ A finished issue loses its status label, and is closed with a comment saying wha
 ## Proposing a recipe
 
 New recipes are welcome, as an issue or a pull request.
+A recipe proposed through the issue form must meet every rule in the list below except the last two, its own icon and the README row, which only a pull request needs.
 [Write a recipe](docs/how-to/write-a-recipe.md) shows how to make one, and the [recipe reference](docs/reference/recipes.md) describes every field.
 
 A recipe in the repository must:
 
 - work with the game's media as it was sold, such as the original CD-ROM or the installed directory, with no change to the game's files;
-- have been tested by hand, on a distribution you name, with `maturity` set to what was actually tried;
-- add a row for the game to the [Tested games](README.md#tested-games) table in the README.
+- start with the line `# SPDX-License-Identifier: MIT`, then, in place of the draft's header comment, a comment that says which release it was checked against, and how `exec`, `workdir` and `marker` were checked, such as with `doskeep inspect`;
+- have a `source.hint` that says what media to supply;
+- have the game's Wikipedia entry as its `homepage`;
+- be at least `builds`: someone has built a package from it;
+- set `maturity` to what was actually tried: `plays` or `verified` only after a person has played the game, named in `provenance.verified-by`;
+- have its own icon, as below;
+- add a row for the game to the [Tested games](README.md#tested-games) table in the README, naming the media, the result and the distribution it was tested on.
+
+The icon is `icon.svg`, in the recipe's folder beside `recipe.yaml`, and must:
+
+- be original artwork under the MIT licence, with an `SPDX-License-Identifier: MIT` comment and, on the next line, `LICENSE`'s copyright line in an XML comment, as `recipes/dune/icon.svg` has it; a test compares the two;
+- take nothing from the game: no box art, logo, screenshot or sprite, traced or copied;
+- draw any lettering with letter outlines from a font under the SIL Open Font License, credited in [NOTICE](NOTICE): a new font needs an entry there, laid out as below, and the two comments below;
+- be an SVG of 128 by 128 pixels;
+- meet the rules for a [recipe's own icon](docs/reference/recipes.md#icons).
+
+To get letter outlines, set the text in the font in a vector editor, then convert it to paths, as Inkscape's Path → Object to Path does.
+An icon with lettering names its font in a comment of exactly this form, with the font's name in place of `<Font>`.
+On the next line, a second comment gives the font's notice lines from NOTICE, in order, joined by spaces, in place of `<notice lines>`:
+
+```xml
+<!-- Letter outlines from <Font>, SIL Open Font License 1.1. -->
+<!-- <Font>: <notice lines> -->
+```
+
+A font's notice lines are its copyright notice, word for word from the font's licence.
+`recipes/polanie/icon.svg` has `<!-- Kurale: Copyright 2013 The Kurale Project Authors (edu@tipo.net.ar) -->`.
+
+In NOTICE, lay out a new font as Kurale is, with its notice lines indented two spaces, and a continuation line, such as one starting `with Reserved`, indented four:
+
+```text
+- Kurale.
+  Copyright 2013 The Kurale Project Authors (edu@tipo.net.ar)
+```
+
+A purely pictorial icon has neither the comment nor an entry in NOTICE.
+Lettering may echo the colours and kind of letters of the game's logo, but must not copy the logo's letter shapes.
 
 Never include any of the game's files, and never link to a place to download the game.
+
+To propose a recipe as a pull request, for a game with the id `mygame`:
+
+1. Add `recipes/mygame.yaml` and `recipes/mygame.svg`, a row for each in `recipes/AGENTS.md`'s ownership table, the README row and, for a new font, the NOTICE entry.
+   Add `mygame` to `test_the_shipped_games_are_exactly_these` in `tests/unit/test_shipped_recipes.py`.
+2. Run `mise run check`.
+3. Commit them together with `git commit -s`, with the header `feat(recipes): add mygame`.
+   Put the footer line `added: recipe mygame` in the trailer block, before any `Co-authored-by:` and `Signed-off-by:` lines.
 
 ## Keep doskeep vendor-neutral
 
