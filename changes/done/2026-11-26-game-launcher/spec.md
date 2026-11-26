@@ -1,17 +1,19 @@
 # Game launcher
 
-`doskeep-run <id>`, which every game's `doskeep-<id>` command runs, starts an installed game under DOSBox Staging ([ADR 9](../../docs/adr/0009-target-dosbox-staging-rather-than-native-engines.md)).
-It gives each player a writable copy of the game ([ADR 10](../../docs/adr/0010-seed-a-writable-copy-rather-than-an-overlay-mount.md)), runs a CD-ROM game's own installer on its first launch ([ADR 11](../../docs/adr/0011-run-the-games-own-installer-on-first-launch.md)), and keeps its log lines on standard error, apart from its results ([ADR 17](../../docs/adr/0017-plain-text-logs-on-stderr-results-on-stdout.md)).
+Implemented 2026-11-26; not maintained: the code and its tests are current.
+
+`doskeep-run <id>`, which every game's `doskeep-<id>` command runs, starts an installed game under DOSBox Staging ([ADR 9](../../../docs/adr/0009-target-dosbox-staging-rather-than-native-engines.md)).
+It gives each player a writable copy of the game ([ADR 10](../../../docs/adr/0010-seed-a-writable-copy-rather-than-an-overlay-mount.md)), runs a CD-ROM game's own installer on its first launch ([ADR 11](../../../docs/adr/0011-run-the-games-own-installer-on-first-launch.md)), and keeps its log lines on standard error, apart from its results ([ADR 17](../../../docs/adr/0017-plain-text-logs-on-stderr-results-on-stdout.md)).
 `data/base.conf` holds the DOSBox settings every game starts from.
 
-The pull request that builds it adds `docs/reference/commands.md`, with `doskeep-run`, its output and its exit statuses, and `docs/reference/layout-and-configuration.md`, with the installed layout, `game.ini`, the per-user paths, the environment variables and the DOSBox configuration layers.
+The pull request that builds it adds [`docs/reference/commands.md`](../../../docs/reference/commands.md), with `doskeep-run`, its output and its exit statuses, and [`docs/reference/layout-and-configuration.md`](../../../docs/reference/layout-and-configuration.md), with the installed layout, `game.ini`, the per-user paths, the environment variables and the DOSBox configuration layers.
 The criteria point to those pages for the rules.
 
 ## Acceptance criteria
 
 ### A launch
 
-1. Each launch does the steps, and each flag has the effect, that the `doskeep-run` section of `docs/reference/commands.md` gives, edited with the code.
+1. Each launch does the steps, and each flag has the effect, that [doskeep-run](../../../docs/reference/commands.md#doskeep-run) gives, edited with the code.
    Test: `tests/unit/test_launcher.py` `test_a_tree_game_runs_quietly_with_status_0`, `test_dosbox_starts_the_games_program_and_exits`
 2. WHEN a game with no installer first runs, THEN its files are copied into the player's C: drive folder, made writable, once; the copy goes into a folder beside it, renamed into place when complete, so an interrupted copy is done again at the next launch.
    Test: `tests/unit/test_game.py` `test_seeding_copies_the_tree_writable_and_only_once`, `test_an_interrupted_seed_is_redone`, `test_a_failed_seed_leaves_no_drive`, `test_a_seed_another_live_run_is_copying_is_left_alone`; `tests/unit/test_launcher.py` `test_the_first_run_seeds_the_c_drive`
@@ -30,7 +32,7 @@ The criteria point to those pages for the rules.
 
 ### DOSBox
 
-8. DOSBox gets `--noprimaryconf --nolocalconf`, then `base.conf`, the game's `dosbox.conf` and the player's own file, as the DOSBox configuration layers section of `docs/reference/layout-and-configuration.md` says, and never a file from the current folder.
+8. DOSBox gets `--noprimaryconf --nolocalconf`, then `base.conf`, the game's `dosbox.conf` and the player's own file, as [DOSBox configuration layers](../../../docs/reference/layout-and-configuration.md#dosbox-configuration-layers) says, and never a file from the current folder.
    Test: `tests/unit/test_launcher.py` `test_dosbox_reads_no_config_of_its_own_and_the_base_first`, `test_the_players_own_config_layers_last`, `test_a_base_conf_in_the_working_directory_is_ignored`; `tests/unit/test_game.py` `test_the_configs_layer_base_then_game_then_player`
 9. DOSBox gets the caller's environment, with the window class set to `doskeep-<id>` so the window groups with its menu entry, and a program whose name ends in `.bat` is started with `CALL`, so DOSBox exits when it ends.
    Test: `tests/unit/test_launcher.py` `test_dosbox_gets_the_window_class_and_the_callers_environment`; `tests/unit/test_game.py` `test_each_game_gets_its_own_window_class`, `test_only_a_batch_file_is_called_so_dosbox_exits_after_it`, `test_a_percent_reaches_the_command_line_unchanged`
