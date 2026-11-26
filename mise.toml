@@ -65,12 +65,7 @@ run = "rumdl check ."
 
 [tasks."lint:actions"]
 description = "Lint the GitHub Actions workflows with actionlint and zizmor"
-run = """
-if [ -d .github/workflows ]; then
-  actionlint .github/workflows/*.yml
-  zizmor --offline --pedantic .
-fi
-"""
+run = ["actionlint .github/workflows/*.yml", "zizmor --offline --pedantic ."]
 
 [tasks."format:check"]
 description = "Every format check, writing nothing"
@@ -101,7 +96,7 @@ description = "The pytest unit suite"
 run = "uv run --locked pytest"
 
 # The container suites need rootless podman, the network and minutes, so
-# check leaves them out.
+# check leaves them out; CI runs both on every pull request.
 
 [tasks."test:container"]
 description = "Build, install and run doskeep and a synthetic game in Fedora 43 (podman)"

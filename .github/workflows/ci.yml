@@ -1,0 +1,134 @@
+# The gates (ADR 5), run with the tools pinned in mise.toml, and the two
+# container suites. CI runs the same tasks a contributor runs: commits in
+# its own job and check:ci, every other gate, in the check job, so a new
+# gate added to check:ci in mise.toml needs no change here. Every job is
+# required on every pull request.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run; each push to main
+# gets its own group.
+concurrency:
+  group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Install only the versions and checksums in mise.lock.
+  MISE_LOCKED: "1"
+
+jobs:
+  # The commit gate in its own job, so a fixup commit left for review
+  # fails this job alone.
+  commits:
+    name: commits
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # cog and the sign-off check read every commit.
+          fetch-depth: 0
+          persist-credentials: false
+          # On a pull request, the pull request's own head, not the merge
+          # commit GitHub makes for it, which the gate would reject. Empty
+          # on other events, which check out their own commit.
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: jdx/mise-action@08ae2a091c038e1e05ec6f5115dc5c69d5a2a6b8 # v5.1.2
+        with:
+          version: 2026.11.9
+
+      # cog needs a git identity even to read commits: without one it
+      # stops with a panic.
+      - name: git identity for cog
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@users.noreply.github.com"
+
+      # A pull request checks only its own commits; a push checks every
+      # commit on the checked-out HEAD.
+      - name: commits
+        env:
+          DOSKEEP_RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || '' }}
+        run: mise run --output prefix commits
+
+  check:
+    name: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # gitleaks scans the whole history.
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A unit test checks that dates in generated packages do not follow
+      # the locale, which needs a locale whose month names are not
+      # English; the runner ships none.
+      - name: Polish locale
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends language-pack-pl
+          locale -a | grep -i '^pl_pl'
+
+      - uses: jdx/mise-action@08ae2a091c038e1e05ec6f5115dc5c69d5a2a6b8 # v5.1.2
+        with:
+          version: 2026.11.9
+
+      # Some unit tests rely on file permissions denying access, which root
+      # ignores; they skip under root, so CI must never be root.
+      - name: not root
+        run: test "$(id -u)" -ne 0
+
+      - name: setup
+        run: mise run setup
+
+      # Every gate keeps running after another fails, so one run reports
+      # each failing gate. The token is for lychee, which sends it only to
+      # GitHub, where calls without one are rate-limited.
+      - name: check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: mise run --continue-on-error --output prefix check:ci
+
+  # The container suites build doskeep's own packages inside the current
+  # Fedora 43 and Debian 13 images, install them, build and install a
+  # synthetic game with the installed tool, and boot DOSBox headless.
+  # They call the driver directly, so a broken tool pin cannot hide a
+  # packaging fault. Each suite is its own required check, and one failing
+  # never cancels the other.
+  container:
+    name: ${{ matrix.title }} container suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: fedora
+            title: Fedora 43
+          - distro: debian
+            title: Debian 13
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: podman version
+        run: podman version
+
+      # The distribution reaches the script through the environment, not
+      # through template expansion in the script itself.
+      - name: suite
+        env:
+          DISTRO: ${{ matrix.distro }}
+        run: tests/container/run "${DISTRO}"

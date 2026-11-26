@@ -55,6 +55,9 @@ This runs every gate, as CI does.
 
 `mise run format:fix` rewrites the files the format checks would change.
 
+CI runs the gates and both container suites on every pull request and every push to `main`, on Linux.
+A pull request merges only when CI passes.
+
 ### Container suites
 
 ```sh

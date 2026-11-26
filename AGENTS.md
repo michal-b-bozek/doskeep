@@ -42,6 +42,7 @@ A lower `AGENTS.md` adds or narrows rules for its own paths and never weakens on
 | Debian packaging for doskeep itself | `debian/` | [ADR 16](docs/adr/0016-take-runtime-dependencies-from-the-distributions.md) |
 | `make rpm` and `make deb` for doskeep's own packages | `Makefile` | [CONTRIBUTING.md](CONTRIBUTING.md#set-up) |
 | A tool pin or a task, then `mise lock` for a pin | `mise.toml` | [CONTRIBUTING.md](CONTRIBUTING.md#run-the-gates) |
+| A CI job; a new gate is a task in `mise.toml`'s `check:ci` and needs no workflow change | `.github/workflows/ci.yml` | [ADR 5](docs/adr/0005-gates-and-tool-pins.md) |
 | A rule for contributors | `CONTRIBUTING.md` | [ADR 2](docs/adr/0002-where-each-kind-of-text-lives.md) |
 | Any path owned directly by this layer | `layer-map.md` | its ownership table |
 

@@ -14,6 +14,7 @@ Direct-ownership map for the root [AGENTS.md](AGENTS.md); it leaves out every pa
 | `ruff.toml` | Lint and format rules; the scoped `T201` ignore for the two adapters and `command.py` must not widen |
 | `cog.toml` | Commit check, version bump hooks and the hooks that make the release commit |
 | `lefthook.yml` | The optional git hooks; lefthook is the only owner of `.git/hooks` |
+| `.github/workflows/ci.yml` | CI: the commit gate, the other gates and both container suites, on every pull request and push to `main`; actions pinned by commit |
 | `.rumdl.toml` | Markdown lint and format: one sentence per line, `CHANGELOG.md` excluded |
 | `lychee.toml` | Link check settings: a heading a link names must exist, hidden paths count, `CHANGELOG.md` is skipped; the self-link exclusion goes once the repository is public |
 | `.gitleaks.toml` | Secrets scan settings; an exemption is narrow and says why |
