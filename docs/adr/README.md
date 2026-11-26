@@ -18,3 +18,23 @@
    - Rebase merges, the reason for a change in its commit, Conventional Commits and sign-off.
 7. [Markdown source format](0007-markdown-source-format.md)
    - Markdown with one sentence per line, checked by rumdl.
+8. [Build distribution packages rather than extend game-data-packager](0008-build-distribution-packages-rather-than-extend-game-data-packager.md)
+   - A focused tool for DOSBox games on Fedora and Debian; recipes are shareable, game data is not.
+9. [Target DOSBox Staging rather than native engines](0009-target-dosbox-staging-rather-than-native-engines.md)
+   - One engine for any DOS game, with room in the recipe format for another later.
+10. [Seed a writable copy rather than an overlay mount](0010-seed-a-writable-copy-rather-than-an-overlay-mount.md)
+    - A per-user copy of the pristine packaged game as C:, with the disc image left read-only.
+11. [Run the game's own installer on first launch](0011-run-the-games-own-installer-on-first-launch.md)
+    - The installer runs on the player's machine, where the sound card choice belongs; a marker file tells installed from not, and later releases still read `game.ini`.
+12. [Prefix game commands with `doskeep-`](0012-prefix-game-commands-with-doskeep.md)
+    - Game commands are `doskeep-<id>`, so they never collide with a distribution's commands.
+13. [doskeep never uses the network; it packages only media you supply](0013-doskeep-never-uses-the-network-it-packages-only-media-you-supply.md)
+    - No download path, and no media URLs or checksums in recipes.
+14. [Layer recipe directories, and validate them](0014-layer-recipe-directories-and-validate-them.md)
+    - Your recipe directories add to the packaged ones and win, and a wrong path fails.
+15. [Name DOSBox profiles, composed at build time](0015-name-dosbox-profiles-composed-at-build-time.md)
+    - Shared, categorical DOSBox profiles, the CPU speed per recipe, and the whole configuration in each package.
+16. [Take runtime dependencies from the distributions](0016-take-runtime-dependencies-from-the-distributions.md)
+    - Runtime dependencies both distributions package, with lower bounds they meet, tested at those bounds.
+17. [Plain-text logs on stderr, results on stdout](0017-plain-text-logs-on-stderr-results-on-stdout.md)
+    - Results on standard output, plain-text log lines on standard error, one level setting and `--verbose`.
