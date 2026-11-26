@@ -1,7 +1,9 @@
 # Shipped recipes
 
+Implemented 2026-11-26; not maintained: the code and its tests are current.
+
 doskeep ships its first three recipes: Dune, a CD-ROM game whose own installer runs on first launch, and Dune II and Polanie, games with no installer, given as directories.
-Dune needs two OPL2 chips, which makes `dualopl2` the first named profile ([ADR 15](../../docs/adr/0015-name-dosbox-profiles-composed-at-build-time.md)), and each recipe has its own icon, original artwork under doskeep's MIT licence ([ADR 3](../../docs/adr/0003-licence-and-contributions.md)).
+Dune needs two OPL2 chips, which makes `dualopl2` the first named profile ([ADR 15](../../../docs/adr/0015-name-dosbox-profiles-composed-at-build-time.md)), and each recipe has its own icon, original artwork under doskeep's MIT licence ([ADR 3](../../../docs/adr/0003-licence-and-contributions.md)).
 
 The pull request that builds it adds `recipes/AGENTS.md` and `data/profiles/README.md`, whose rules for profiles the criteria point to, and makes ADR 3 and `CONTRIBUTING.md` say that every installed source or data file carries an SPDX header.
 
@@ -23,7 +25,7 @@ The pull request that builds it adds `recipes/AGENTS.md` and `data/profiles/READ
 
 5. Each recipe sets its CPU speed with `cpu_cycles` and `cpu_cycles_protected = auto`, never `cycles`, and no profile and not `base.conf` sets a CPU speed.
    Test: `tests/unit/test_shipped_recipes.py` `test_every_shipped_recipe_sets_its_speed_with_cpu_cycles_not_cycles`, `test_no_shipped_profile_sets_a_cpu_speed`, `test_base_conf_is_clean_and_sets_no_cycles`
-6. The profiles shipped are exactly the ones the shipped recipes name, and neither a recipe nor a profile repeats a `base.conf` setting with the same value, as the rules in `data/profiles/README.md` say.
+6. The profiles shipped are exactly the ones the shipped recipes name, and neither a recipe nor a profile repeats a `base.conf` setting with the same value, as [the profile rules](../../../data/profiles/README.md#rules) say.
    Test: `tests/unit/test_shipped_recipes.py` `test_the_shipped_profiles_are_exactly_the_named_ones`, `test_no_recipe_repeats_a_base_conf_setting`, `test_every_shipped_profile_is_a_clean_fragment`, `test_the_dualopl2_profile_keeps_the_value_it_was_chosen_for`
 7. `base.conf`, each profile and each recipe's composed settings pass the text checks of `doskeep validate`.
    Test: `tests/unit/test_shipped_recipes.py` `test_every_shipped_recipe_composes_cleanly`, `test_every_shipped_profile_is_a_clean_fragment`, `test_base_conf_is_clean_and_sets_no_cycles`
