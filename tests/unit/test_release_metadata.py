@@ -9,9 +9,13 @@ from __future__ import annotations
 from importlib.metadata import metadata
 from pathlib import Path
 import re
+import shutil
+import subprocess
 from typing import Final
 
 import pytest
+
+from doskeep import builder
 
 pytestmark = pytest.mark.unit
 
@@ -80,3 +84,27 @@ def test_every_adr_is_a_numbered_entry_of_the_index() -> None:
     assert records
     assert sorted(set(listed)) == records
     assert len(listed) == len(records), "an ADR is listed twice"
+
+
+# Media doskeep takes, and media it refuses that a person may still hold:
+# an .mds sheet and the .mdf data file it points at.
+MEDIA_SUFFIXES: Final = sorted(
+    builder.DISC_SUFFIXES | builder.ARCHIVE_SUFFIXES | {builder.MDS_SUFFIX, ".mdf"}
+)
+
+
+@pytest.mark.parametrize("suffix", MEDIA_SUFFIXES)
+def test_git_ignores_every_kind_of_media(suffix: str) -> None:
+    git = shutil.which("git")
+    assert git is not None, "git is required to check .gitignore; install it"
+    names = [f"game{suffix}", f"GAME{suffix.upper()}", f"media/Game{suffix.title()}"]
+
+    found = subprocess.run(  # noqa: S603  # git, with made-up names
+        [git, "check-ignore", "--no-index", "--", *names],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert found.stdout.splitlines() == names, f"{suffix} is not in .gitignore"

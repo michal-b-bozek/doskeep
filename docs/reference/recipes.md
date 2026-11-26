@@ -93,6 +93,18 @@ A blank field takes its default.
 | `root` | For a `tree`: a pattern naming the directory that becomes C:, such as `*/DUNE2`, matched ignoring case |
 | `image` | For a `disc`, and required there: a pattern naming the image, such as `*.iso` |
 
+Without `root`, the directory that becomes C: is the one that holds `run.workdir`.
+When there is no `run.workdir`, it is the one that holds `run.exec`.
+When several directories hold it and no `root` is set, doskeep uses the first in sorted order.
+So the recipe works whatever your archive calls the folder around the game.
+When several directories match a `root` pattern, doskeep uses the first in sorted order.
+
+doskeep picks the disc image from the files that match `image`, or, when none matches, from every disc image in the media.
+Among them it takes a `.cue` file first, and otherwise the first in sorted order.
+A diskette image or a `.mds` file never counts, even when `image` names it.
+When the media holds no disc image that counts, and holds a diskette image or a `.mds` file, the build stops with an error that says why doskeep cannot use it, even when the media also holds a program.
+A `.cue` file is packaged with exactly the track files its `FILE` lines name, found beside it.
+
 ## Installer
 
 | Key | Default | Meaning |
@@ -123,6 +135,9 @@ An answer that names nobody, such as `yes`, `true`, `none` or a bare number, is 
 `dosbox_profiles` names profiles: shared blocks of DOSBox settings in the profile directory.
 Give a list, or one name, without the `.conf` suffix.
 A name is lowercase letters, digits and dashes, so it cannot name a path.
+
+When doskeep builds the package, it combines the profiles in the order named, then the recipe's own `dosbox_conf`, and puts the result in the package as `dosbox.conf` ([ADR 15](../adr/0015-name-dosbox-profiles-composed-at-build-time.md)).
+Each part starts with a comment naming where it came from, so a problem with a line can name its source.
 
 `dosbox_conf` is a block of DOSBox settings, under their section headers.
 Write it as `dosbox_conf: |`.
@@ -163,6 +178,25 @@ Any other genre puts the game under `Game` alone.
 ## Icons
 
 `icon` names a file in the media that Pillow can read, such as an `.ico`, `.png` or `.bmp` file, matched ignoring case.
+doskeep writes it as PNG files at 32, 48, 64, 128 and 256 pixels.
+It skips the sizes larger than the source, except the smallest.
+When the file is missing or cannot be read, or Pillow is not installed, the package uses the recipe's own icon, and the build goes on.
+From a clone, `mise run setup` installs it.
+
+A recipe's own icon is the SVG file `icon.svg` in the recipe's folder, beside `recipe.yaml`.
+doskeep installs it as the game's scalable icon when the media gives none.
+A recipe with neither gets the standard games icon.
+
+The file must be plain SVG in UTF-8 with no NUL byte, at most 1 MiB, with no `<!DOCTYPE>` or `<!ENTITY>`.
+It may start with an XML declaration, but must hold no other processing instruction, such as `<?xml-stylesheet?>`.
+Its first start tag, after the declaration, whitespace and comments, must be the root element, written `<svg` with no namespace prefix such as `<s:svg`.
+That tag must start in the first 256 bytes, because GNOME and GTK look only there.
+Every element must be an SVG element, or one in the metadata namespaces that drawing editors write: Inkscape, Sodipodi, RDF, Dublin Core and Creative Commons.
+It must not hold a `script`, `image`, `foreignObject`, `use`, `a` or `style` element, nor an animation element: `set`, `animate`, `animateMotion` or `animateTransform`.
+No attribute name, read without its prefix and ignoring case, may hold `href`, as `xlink:href` does, or start with `on`, such as `onload`.
+Every `url()` in an attribute's value, in any letter case and with CSS escapes read, must point inside the file, as in `fill="url(#shade)"` or `style="fill:url(#shade)"`.
+It must be a regular file, not a symbolic link.
+An icon that breaks any of these rules is left out with a warning saying why, and the package gets the standard games icon.
 
 ## Errors
 

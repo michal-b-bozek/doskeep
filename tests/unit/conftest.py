@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import tomllib
 from typing import TYPE_CHECKING, Final, Protocol
 
 import pytest
@@ -43,6 +44,10 @@ ROOT: Final = Path(__file__).resolve().parents[2]
 
 class RecipeWriter(Protocol):
     def __call__(self, text: str | None = None, /, **fields: object) -> Path: ...
+
+
+class Touch(Protocol):
+    def __call__(self, path: Path, data: bytes = b"x") -> Path: ...
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -85,6 +90,44 @@ def isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     scratch.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(scratch))
     assert os.environ["HOME"].startswith(str(tmp_path))
+
+
+def _touch(path: Path, data: bytes = b"x") -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _ = path.write_bytes(data)
+    return path
+
+
+@pytest.fixture
+def touch() -> Touch:
+    """Return a writer of a file, with its parents, holding some bytes."""
+    return _touch
+
+
+def _files_under(root: Path) -> list[str]:
+    return sorted(
+        p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()
+    )
+
+
+@pytest.fixture
+def project_version() -> str:
+    """Return the version pyproject.toml states, which the running doskeep reports."""
+    with (ROOT / "pyproject.toml").open("rb") as file:
+        config: dict[str, dict[str, str]] = tomllib.load(file)
+    return config["project"]["version"]
+
+
+@pytest.fixture
+def svg() -> str:
+    """Return the smallest SVG a recipe's own icon can be."""
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"/>\n'
+
+
+@pytest.fixture
+def files_under() -> Callable[[Path], list[str]]:
+    """Return a lister of the files under a directory, as sorted relative paths."""
+    return _files_under
 
 
 def _no_home() -> Path:
@@ -147,5 +190,28 @@ def write_recipe(tmp_path: Path) -> RecipeWriter:
         path.parent.mkdir(parents=True)
         _ = path.write_text(text, encoding="utf-8")
         return path
+
+    return write
+
+
+class StubTool(Protocol):
+    def __call__(self, name: str, script: str) -> Path: ...
+
+
+@pytest.fixture
+def stub_tool(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> StubTool:
+    """Return a writer of shell-script stand-ins for commands doskeep runs.
+
+    The stand-ins' directory goes first on PATH, before the system's.
+    """
+    directory = tmp_path / "tools"
+    directory.mkdir()
+    monkeypatch.setenv("PATH", f"{directory}:/usr/bin:/bin")
+
+    def write(name: str, script: str) -> Path:
+        tool = directory / name
+        _ = tool.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
+        tool.chmod(0o755)
+        return tool
 
     return write
