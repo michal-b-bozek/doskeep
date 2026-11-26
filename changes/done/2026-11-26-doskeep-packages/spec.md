@@ -1,9 +1,11 @@
 # doskeep's own packages
 
-doskeep itself ships as an RPM for Fedora and a deb for Debian and Ubuntu, built with `make rpm` and `make deb`, taking each runtime dependency from the distribution ([ADR 16](../../docs/adr/0016-take-runtime-dependencies-from-the-distributions.md)).
+Implemented 2026-11-26; not maintained: the code and its tests are current.
+
+doskeep itself ships as an RPM for Fedora and a deb for Debian and Ubuntu, built with `make rpm` and `make deb`, taking each runtime dependency from the distribution ([ADR 16](../../../docs/adr/0016-take-runtime-dependencies-from-the-distributions.md)).
 It is split in two, so a machine that only plays games needs only the runtime, and the version that each package states is kept in step with the one in `pyproject.toml`.
 
-The pull request that builds it adds `doskeep.spec`, `debian/`, the `Makefile` and `scripts/bump-version`, and edits [Releases](../../CONTRIBUTING.md#releases) in the contributing guide.
+The pull request that builds it adds `doskeep.spec`, `debian/`, the `Makefile` and `scripts/bump-version`, and edits [Releases](../../../CONTRIBUTING.md#releases) in the contributing guide.
 
 ## Acceptance criteria
 
