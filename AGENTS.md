@@ -20,15 +20,19 @@ A lower `AGENTS.md` adds or narrows rules for its own paths and never weakens on
 - doskeep never uses the network, and nothing it ships may download anything.
 - Keep files, commit messages, and branch and tag names vendor-neutral: nothing specific to a private organisation, and invented examples such as `example.com`.
 - Commit messages and other published text link only to public, lasting pages, never to an agent session.
+- The ADRs in `docs/adr/` record decisions and their reasons.
+  Read the ones a change touches before you design it, and record a new or changed decision as ADR 1 says.
 - Push, open a pull request, or merge one only when a person asks.
 
 ## Routing
 
 | Change | Destination | Rule or reference |
 | --- | --- | --- |
-| A change's spec, test plan or research, in a folder `YYYY-MM-DD-short-title/` | `changes/` | the spec template in the change folders |
+| A new decision that is costly to reverse, also added to `docs/adr/README.md` | `docs/adr/` | [ADR 1](docs/adr/0001-record-architecture-decisions.md) |
+| The detail of a file, command or setting that users or scripts rely on, in the same commit as the behaviour | `docs/reference/` | [ADR 2](docs/adr/0002-where-each-kind-of-text-lives.md) |
+| A change's spec, test plan or research, in a folder `YYYY-MM-DD-short-title/`; moved to `done/` once a test or a recorded check by hand covers each criterion | `changes/` | [changes/README.md](changes/README.md) |
 | A tool pin or a task, then `mise lock` for a pin | `mise.toml` | [CONTRIBUTING.md](CONTRIBUTING.md#run-the-gates) |
-| A rule for contributors | `CONTRIBUTING.md` | one rule in one place, linked from here |
+| A rule for contributors | `CONTRIBUTING.md` | [ADR 2](docs/adr/0002-where-each-kind-of-text-lives.md) |
 | Any path owned directly by this layer | `layer-map.md` | its ownership table |
 
 ## How to work

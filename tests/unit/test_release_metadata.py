@@ -1,6 +1,7 @@
 """The facts the repository repeats in several places agree.
 
-The licence is stated wherever a packaging tool reads it.
+The licence is stated wherever a packaging tool reads it, and the ADR
+index lists every ADR.
 """
 
 from __future__ import annotations
@@ -21,6 +22,9 @@ LICENCE: Final = "MIT"
 LICENCE_HOMES: Final = {
     "pyproject.toml": re.compile(r'^license = "([^"]+)"$', re.MULTILINE),
 }
+ADR_FILE: Final = re.compile(r"\d{4}-.+\.md")
+# A numbered entry of the index: `1. [Title](0001-title.md)`.
+ADR_ENTRY: Final = re.compile(r"^\d+\. \[[^\]]+\]\((\d{4}-[^)]+\.md)\)", re.MULTILINE)
 
 
 def stated(name: str, pattern: re.Pattern[str], root: Path = ROOT) -> str:
@@ -49,3 +53,17 @@ def test_the_licence_file_is_the_mit_licence() -> None:
     first = (ROOT / "LICENSE").read_text(encoding="utf-8").splitlines()[0]
 
     assert first == "MIT License"
+
+
+def test_every_adr_is_a_numbered_entry_of_the_index() -> None:
+    records = sorted(
+        path.name
+        for path in (ROOT / "docs/adr").iterdir()
+        if ADR_FILE.fullmatch(path.name)
+    )
+    index = (ROOT / "docs/adr/README.md").read_text(encoding="utf-8")
+    listed = [str(match.group(1)) for match in ADR_ENTRY.finditer(index)]
+
+    assert records
+    assert sorted(set(listed)) == records
+    assert len(listed) == len(records), "an ADR is listed twice"

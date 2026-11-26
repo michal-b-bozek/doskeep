@@ -8,11 +8,10 @@ This guide covers set-up, the gates, writing, commits, releases, issues, pull re
 
 ## Before you start
 
-Read the decision records and the reference pages that a change touches before you design it.
+Read the [decision records](docs/adr/README.md) and the [reference pages](docs/reference/README.md) that a change touches before you design it.
 A change that fits the accepted decisions needs no new one.
-A new or reversed decision needs a new decision record, or a change to an accepted one.
-A new command, setting or file format also needs a new decision record, or a change to an accepted one.
-A change's spec, test plan and research go in a folder under `changes/`.
+A new or reversed decision, or a new command, setting or file format, needs a new decision record or a change to an accepted one, as [ADR 1](docs/adr/0001-record-architecture-decisions.md) says.
+A change's spec, test plan and research go in a folder under `changes/`, as [changes/README.md](changes/README.md) says.
 For a larger change, open an issue first, so the approach can be agreed before you write the code.
 
 By contributing, you agree that your work is licensed under the [MIT License](LICENSE), and you state it with a sign-off on every commit (see [Sign-off](#sign-off)).
