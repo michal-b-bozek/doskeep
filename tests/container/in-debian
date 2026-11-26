@@ -106,6 +106,14 @@ step_install_doskeep() {
   for profile in "${WORK}"/data/profiles/*.conf; do
     [[ -f "${SHARE}/profiles/${profile##*/}" ]] || fail "${profile##*/} is not installed"
   done
+  # The build kit ships the recipe icons, so it carries the notices of the
+  # fonts their lettering is drawn from. The package is read, not the
+  # installed tree, which an image may strip of /usr/share/doc.
+  local kit listing
+  kit=$(find "${WORK}/build/DEBS" -name 'doskeep_*_all.deb' -print -quit)
+  listing=$(dpkg-deb -c "${kit}") || fail "dpkg-deb cannot list ${kit}"
+  grep -qE ' \./usr/share/doc/doskeep/NOTICE$' <<< "${listing}" ||
+    fail "doskeep does not ship NOTICE in /usr/share/doc/doskeep"
   local runtime recommends
   runtime=$(dpkg -L doskeep-runtime)
   expect "${runtime}" "/usr/bin/doskeep-run" "doskeep-runtime lacks doskeep-run"

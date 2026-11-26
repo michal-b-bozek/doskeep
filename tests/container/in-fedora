@@ -100,6 +100,12 @@ step_install_doskeep() {
   for profile in "${WORK}"/data/profiles/*.conf; do
     [[ -f "${SHARE}/profiles/${profile##*/}" ]] || fail "${profile##*/} is not installed"
   done
+  # The build kit ships the recipe icons, so it carries the notices of the
+  # fonts their lettering is drawn from.
+  local licences
+  licences=$(rpm -q --licensefiles doskeep)
+  grep -qx '/usr/share/licenses/doskeep/NOTICE' <<< "${licences}" ||
+    fail "doskeep does not ship NOTICE as a licence file"
   local runtime requires
   runtime=$(rpm -ql doskeep-runtime)
   expect "${runtime}" "${BINDIR}/doskeep-run" "doskeep-runtime lacks doskeep-run"

@@ -212,7 +212,7 @@ The icon is `icon.svg`, in the recipe's folder beside `recipe.yaml`, and must:
 
 - be original artwork under the MIT licence, with an `SPDX-License-Identifier: MIT` comment and, on the next line, `LICENSE`'s copyright line in an XML comment, as `recipes/dune/icon.svg` has it; a test compares the two;
 - take nothing from the game: no box art, logo, screenshot or sprite, traced or copied;
-- draw any lettering with letter outlines from a font under the SIL Open Font License, credited in [NOTICE](NOTICE): a new font needs an entry there, laid out as below, and the two comments below;
+- draw any lettering with letter outlines from a font under the SIL Open Font License, credited in [NOTICE](NOTICE): a new font needs an entry there, the two comments below, and its notice lines in the comment of the `recipes/*/icon.svg` stanza in `debian/copyright`, laid out as below;
 - be an SVG of 128 by 128 pixels;
 - meet the rules for a [recipe's own icon](docs/reference/recipes.md#icons).
 
@@ -226,7 +226,7 @@ On the next line, a second comment gives the font's notice lines from NOTICE, in
 ```
 
 A font's notice lines are its copyright notice, word for word from the font's licence.
-`recipes/polanie/icon.svg` has `<!-- Kurale: Copyright 2013 The Kurale Project Authors (edu@tipo.net.ar) -->`.
+`recipes/polanie/icon.svg` has `<!-- Kurale: Copyright 2013 The Kurale Project Authors (edu@tipo.net.ar) -->`, and a test compares the lines with NOTICE.
 
 In NOTICE, lay out a new font as Kurale is, with its notice lines indented two spaces, and a continuation line, such as one starting `with Reserved`, indented four:
 
@@ -235,6 +235,16 @@ In NOTICE, lay out a new font as Kurale is, with its notice lines indented two s
   Copyright 2013 The Kurale Project Authors (edu@tipo.net.ar)
 ```
 
+In the Comment of `debian/copyright`'s `recipes/*/icon.svg` stanza, lay it out as Kurale is, with its notice lines indented one space, and a continuation line indented two:
+
+```text
+ .
+ Kurale.
+ Copyright 2013 The Kurale Project Authors (edu@tipo.net.ar)
+```
+
+A test compares that Comment's notice lines with NOTICE.
+
 A purely pictorial icon has neither the comment nor an entry in NOTICE.
 Lettering may echo the colours and kind of letters of the game's logo, but must not copy the logo's letter shapes.
 
@@ -242,7 +252,7 @@ Never include any of the game's files, and never link to a place to download the
 
 To propose a recipe as a pull request, for a game with the id `mygame`:
 
-1. Add `recipes/mygame.yaml` and `recipes/mygame.svg`, a row for each in `recipes/AGENTS.md`'s ownership table, the README row and, for a new font, the NOTICE entry.
+1. Add `recipes/mygame/recipe.yaml` and `recipes/mygame/icon.svg`, a row for each in `recipes/AGENTS.md`'s ownership table, the README row and, for a new font, the NOTICE entry and its notice lines in the comment of the `recipes/*/icon.svg` stanza in `debian/copyright`.
    Add `mygame` to `test_the_shipped_games_are_exactly_these` in `tests/unit/test_shipped_recipes.py`.
 2. Run `mise run check`.
 3. Commit them together with `git commit -s`, with the header `feat(recipes): add mygame`.

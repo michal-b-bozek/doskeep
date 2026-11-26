@@ -144,7 +144,7 @@ step_copy_tree() {
   # packages are built from is copied.
   mkdir -p "${WORK}"
   tar -C /src --exclude=__pycache__ -cf - \
-    src data recipes debian doskeep.spec Makefile pyproject.toml README.md LICENSE |
+    src data recipes debian doskeep.spec Makefile pyproject.toml README.md LICENSE NOTICE |
     tar -C "${WORK}" -xf - || unavailable "could not copy the checkout"
 }
 

@@ -5,6 +5,24 @@ Source: https://github.com/michal-b-bozek/doskeep
 Files: *
 Copyright: 2026 Michał Bogusław Bożek <michal.b.bozek@gmail.com> and doskeep contributors
 License: MIT
+
+Files: recipes/*/icon.svg
+Copyright: 2026 Michał Bogusław Bożek <michal.b.bozek@gmail.com> and doskeep contributors
+License: MIT
+Comment: The lettering of the icons is drawn with letter outlines from fonts
+ under the SIL Open Font License, Version 1.1. Those fonts keep their own
+ licence, and /usr/share/doc/doskeep/NOTICE lists them:
+ .
+ Liberation Serif Bold.
+ Digitized data copyright (c) 2010 Google Corporation
+  with Reserved Font Arimo, Tinos and Cousine.
+ Copyright (c) 2012 Red Hat, Inc.
+  with Reserved Font Name Liberation.
+ .
+ Kurale.
+ Copyright 2013 The Kurale Project Authors (edu@tipo.net.ar)
+
+License: MIT
  Permission is hereby granted, free of charge, to any person obtaining a copy
  of this software and associated documentation files (the "Software"), to deal
  in the Software without restriction, including without limitation the rights

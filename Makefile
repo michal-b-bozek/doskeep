@@ -25,7 +25,7 @@ rpm:
 	# RPM is a local artefact either way.
 	tar czf build/SOURCES/$(NAME)-$(VERSION).tar.gz \
 	  --transform 's,^,$(NAME)-$(VERSION)/,' \
-	  src data recipes README.md LICENSE doskeep.spec pyproject.toml
+	  src data recipes README.md LICENSE NOTICE doskeep.spec pyproject.toml
 	rpmbuild -bb --define "_topdir $(CURDIR)/build" doskeep.spec
 	@find build/RPMS -name '*.rpm'
 

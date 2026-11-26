@@ -83,6 +83,8 @@ test -x %{buildroot}%{_bindir}/doskeep-run
 # Python package itself is in -runtime, which the launcher needs.
 %files
 %license LICENSE
+# The fonts behind the lettering of the recipe icons, and their notices.
+%license NOTICE
 %doc README.md
 %{_bindir}/doskeep
 %{_datadir}/doskeep/recipes/

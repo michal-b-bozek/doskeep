@@ -45,7 +45,7 @@ doskeep's tests, in two tiers.
 | `unit/test_cli.py` | `doskeep`: its commands, output streams and exit statuses |
 | `unit/test_log.py` | The plain-text log lines on standard error and their level |
 | `unit/test_no_network.py` | The guard that no module imports a network library |
-| `unit/test_shipped_recipes.py` | The shipped recipes load; each has exactly one self-contained icon that passes the builder's rules, and every icon belongs to a recipe; the shipped profiles are exactly the named ones and repeat nothing from `base.conf` |
+| `unit/test_shipped_recipes.py` | `recipes/` holds only `AGENTS.md` and each recipe's folder with its `recipe.yaml` and `icon.svg`; the shipped recipes load; each has exactly one self-contained icon that passes the builder's rules and carries `LICENSE`'s copyright line after its SPDX line, every icon belongs to a recipe, and the fonts the icons credit are exactly the ones NOTICE lists, each credit followed by the font's copyright lines from NOTICE, which the comment of `debian/copyright`'s icon stanza also gives; the shipped profiles are exactly the named ones and repeat nothing from `base.conf` |
 | `unit/test_imports.py` | The guard that each module imports only what `src/doskeep/AGENTS.md` allows |
 | `unit/test_lint.py` | The DOSBox probe and the recipe and config checks behind `doskeep validate` |
 | `unit/test_release_metadata.py` | The facts a release repeats across files agree: the version in its four homes and the bump hook that writes them, the MIT licence, SPDX headers, the installed distribution's name, `.gitignore` covering media, and the ADR index |
