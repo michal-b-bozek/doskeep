@@ -64,7 +64,7 @@ dosbox_conf: |
 | `description` | no | `summary` | Longer text for the package, the software centre and the man page |
 | `maturity` | no | `untested` | How far the recipe has been tested; see [Maturity](#maturity) |
 | `provenance` | no | | Who checked the recipe; see [Maturity](#maturity) |
-| `source` | no | | `hint`: what media to supply |
+| `source` | no | | `hint`: what media to supply, shown when the path given to `--source` does not exist |
 | `media` | no | `type: tree` | Where the game is in the media; see [Media](#media) |
 | `install` | for a CD-ROM game, and only there | | The game's own installer; see [Installer](#installer) |
 | `setup` | no | | `exec`, and optionally `workdir`: the game's own setup program |
@@ -101,8 +101,7 @@ When several directories match a `root` pattern, doskeep uses the first in sorte
 
 doskeep picks the disc image from the files that match `image`, or, when none matches, from every disc image in the media.
 Among them it takes a `.cue` file first, and otherwise the first in sorted order.
-A diskette image or a `.mds` file never counts, even when `image` names it.
-When the media holds no disc image that counts, and holds a diskette image or a `.mds` file, the build stops with an error that says why doskeep cannot use it, even when the media also holds a program.
+A diskette image or a `.mds` file never counts, even when `image` names it: see [the images doskeep cannot use](commands.md#doskeep-build).
 A `.cue` file is packaged with exactly the track files its `FILE` lines name, found beside it.
 
 ## Installer
@@ -156,6 +155,7 @@ The CPU speed belongs here, because each game needs its own:
 Never write `cycles`, the old name for the CPU speed.
 DOSBox Staging has deprecated it, and warns about it at every start.
 While any layer sets `cycles`, DOSBox ignores `cpu_cycles` and `cpu_cycles_protected` in every layer, so one `cycles` line would override the speed a recipe sets.
+A `cycles` under `[cpu]` fails [`doskeep validate`](commands.md#cycles), which says what to write instead.
 
 ## Genres
 
@@ -206,6 +206,27 @@ No attribute name, read without its prefix and ignoring case, may hold `href`, a
 Every `url()` in an attribute's value, in any letter case and with CSS escapes read, must point inside the file, as in `fill="url(#shade)"` or `style="fill:url(#shade)"`.
 It must be a regular file, not a symbolic link.
 An icon that breaks any of these rules is left out with a warning saying why, and the package gets the standard games icon.
+`doskeep validate` fails a recipe whose own icon breaks one.
+
+## Drafts
+
+`doskeep inspect <media> --draft` writes a recipe from what the media shows, with `TODO` in most of the fields it cannot know.
+
+The draft takes its `id` from the media's file or directory name.
+It lowercases the name, and drops a suffix that [`--source`](commands.md#doskeep-build) takes for a disc image or an archive, such as `.zip` or `.iso`.
+`.tar.gz`, `.tar.bz2` and `.tar.xz` each count as one suffix.
+It then makes each run of characters other than ASCII letters and digits one dash, and drops a dash at either end.
+So `My Game 2.zip`, or a directory `My Game 2`, gives `my-game-2`, and `mygame.tar.gz` gives `mygame`.
+A name with no letters or digits gives `id: TODO`.
+Save the draft as `<id>/recipe.yaml` in a recipe directory.
+
+doskeep does not look inside a disc image, so a draft for a disc leaves `install.marker` and `run.exec` as `TODO`.
+It leaves `install.exec` as `TODO` too, unless the folder or archive that holds the image also holds an `INSTALL` or `SETUP` program.
+Then the draft guesses that program, but the installer runs from the disc, so check that the disc has it: list the `.iso` or `.bin` file with `7z l`, not the `.cue` file.
+A recipe is refused while any text field a person fills in is still just `TODO`, and the error names every such field at once.
+Those fields are `id`, `name`, `summary`, `version`, `longname`, `developer`, `publisher`, `genre`, `icon`, `license`, `homepage`, `description`, `source.hint`, `media.image`, `media.root`, `install.exec`, `install.marker`, `run.exec`, `run.workdir`, `setup.exec`, `setup.workdir`, `dosbox_conf` and every `provenance` field.
+A `TODO` inside a comment is only a reminder, and the loader never sees it.
+The draft's commented-out examples, such as `# year: 1992` and `# genre: Strategy`, are not marked `TODO`: check each one against the game before you uncomment it.
 
 ## Errors
 

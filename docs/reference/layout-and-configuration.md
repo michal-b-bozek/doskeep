@@ -93,6 +93,10 @@ The packager is written as `Name <email>`.
 Each half comes from the first variable that sets it, and then from `git config user.name` and `user.email`.
 When either half is still missing, the packager is `doskeep <doskeep@localhost>`.
 
+`doskeep validate` runs DOSBox with `SDL_VIDEODRIVER=offscreen`.
+DOSBox then opens no window, but still checks the display, render and CPU settings it would skip with no video driver.
+Everywhere else, doskeep leaves your own `SDL_VIDEODRIVER` alone.
+
 `doskeep-run` passes its environment on to DOSBox.
 It adds `SDL_VIDEO_X11_WMCLASS`, `SDL_VIDEO_WAYLAND_WMCLASS` and `SDL_APP_ID`, each set to `doskeep-<id>`, so the game's window groups with its own menu entry.
 
@@ -106,6 +110,7 @@ DOSBox reads three layers, and a later layer wins over an earlier one:
 
 A layer that does not exist is left out.
 DOSBox always gets `--noprimaryconf --nolocalconf`, so DOSBox's own configuration files cannot change how a game runs.
+When the current folder holds `data/base.conf`, as a clone does, `doskeep validate` checks that file unless `DOSKEEP_BASE_CONF` is set.
 `doskeep-run` never reads the current folder.
 
 To change a game's speed for yourself, write `cpu_cycles` in your own file, and `cpu_cycles_protected` too if you want protected mode to run at another speed; [DOSBox settings](recipes.md#dosbox-settings) says why never to write `cycles`.

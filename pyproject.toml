@@ -29,6 +29,7 @@ Source = "https://github.com/michal-b-bozek/doskeep"
 Issues = "https://github.com/michal-b-bozek/doskeep/issues"
 
 [project.scripts]
+doskeep = "doskeep.cli:main"
 doskeep-run = "doskeep.launcher:main"
 
 [dependency-groups]

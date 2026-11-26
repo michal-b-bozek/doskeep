@@ -4,16 +4,15 @@ Direct-ownership map for the root [AGENTS.md](AGENTS.md); it leaves out every pa
 
 | Path | Responsibility |
 | --- | --- |
-| `src/doskeep/` | The Python package |
 | `tests/unit/` | The pytest unit suite |
 | `scripts/` | Repository scripts the mise tasks run: `changelog` (writes `CHANGELOG.md` at a release) with its template `changelog.tera`, `check-changelog` (the changelog gate), `check-signoff` (the sign-off half of the commit gate) and `shell-files` (the shell scripts to lint) |
 | `docs/` | Documents for people: decision records in `adr/`, what doskeep does now in `reference/` |
 | `changes/` | Working material, one folder per change, finished ones in `done/` |
 | `mise.toml` | Exact tool pins and every task; the single entry point for the gates |
 | `mise.lock` | Downloads and checksums for each pin, written by `mise lock` |
-| `pyproject.toml` | Package metadata, the `doskeep-run` entry point, dependency bounds, basedpyright and pytest settings; one of the version homes |
+| `pyproject.toml` | Package metadata, entry points, dependency bounds, basedpyright and pytest settings |
 | `uv.lock` | Locked Python dependencies, written by `uv lock` |
-| `ruff.toml` | Lint and format rules; the scoped `T201` ignore for the launcher's adapter must not widen |
+| `ruff.toml` | Lint and format rules; the scoped `T201` ignore for the two adapters and `command.py` must not widen |
 | `cog.toml` | Commit check, version bump hooks and the hooks that make the release commit |
 | `lefthook.yml` | The optional git hooks; lefthook is the only owner of `.git/hooks` |
 | `.rumdl.toml` | Markdown lint and format: one sentence per line, `CHANGELOG.md` excluded |
