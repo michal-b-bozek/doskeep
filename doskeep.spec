@@ -101,7 +101,7 @@ test -x %{buildroot}%{_bindir}/doskeep-run
 # The version is expanded from the Version: field, so it is not a fifth
 # place to keep in step.
 %changelog
-* Thu Nov 26 2026 Michał Bogusław Bożek <michal.b.bozek@gmail.com> - %{version}-%{release}
+* Fri Dec 04 2026 Michał Bogusław Bożek <michal.b.bozek@gmail.com> - %{version}-%{release}
 - The changes are recorded in the commit history, and from the first
   release on in CHANGELOG.md, generated from it:
   https://github.com/michal-b-bozek/doskeep
