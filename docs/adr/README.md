@@ -38,3 +38,5 @@
     - Runtime dependencies both distributions package, with lower bounds they meet, tested at those bounds.
 17. [Plain-text logs on stderr, results on stdout](0017-plain-text-logs-on-stderr-results-on-stdout.md)
     - Results on standard output, plain-text log lines on standard error, one level setting and `--verbose`.
+18. [Publish doskeep's packages as release files](0018-publish-doskeeps-packages-as-release-files.md)
+    - doskeep's own packages, as tested by the container suites, on a GitHub Release after the maintainer approves, with checksums and build provenance attestations.

@@ -1,6 +1,6 @@
 # 5. Gates and tool pins
 
-- Status: accepted
+- Status: accepted; Last amended: 2026-12-04
 - Date: 2026-11-26
 - Deciders: Michał Bogusław Bożek
 
@@ -42,6 +42,8 @@ doskeep follows [CECH](https://github.com/TrialAndTemper/cech) ADR 5 here, narro
    Third-party actions are pinned by full commit SHA.
    Workflows have read-only permissions.
    Pull requests from forks run on `pull_request`, never `pull_request_target`, and no workflow uses a repository secret.
+   > **Amendment (2026-12-04).**
+   > One job is the exception to read-only permissions: the job that publishes doskeep's own packages on a release, which runs only once the maintainer approves it, and may create the Release and attest its files.
 7. **No scheduled runs.**
    A check that matters runs on every change; one that does not is not run.
 8. **Exact versions.**
