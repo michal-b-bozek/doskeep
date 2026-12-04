@@ -6,7 +6,6 @@ At the end, the game is in your applications menu and starts like any other prog
 You need:
 
 - Fedora 43 or 44, or Debian 13;
-- git, which the first step installs, to copy doskeep's repository;
 - on Debian, DOSBox Staging 0.82 or later, which you supply yourself, as [step 2](#2-on-debian-or-ubuntu-get-dosbox-staging) explains;
 - a copy of a DOS game you own, as a directory or an archive of one.
 
@@ -18,11 +17,46 @@ Ubuntu should take the Debian steps, but nobody has checked it.
 This tutorial uses Dune II, whose recipe ships with doskeep, as a plain directory or archive.
 Another game with no installer takes the same steps once it has a recipe; [Write a recipe](../how-to/write-a-recipe.md) shows how to make one.
 
-## 1. Build and install doskeep
+## 1. Install doskeep
 
-doskeep is not in the distributions yet, so you build its own packages from a copy of its repository.
+doskeep is not in the distributions yet.
+Each release puts its own packages on the [Releases page](https://github.com/michal-b-bozek/doskeep/releases): an RPM for Fedora and a deb for Debian of each of `doskeep`, which builds game packages, and `doskeep-runtime`, which runs the games.
 
-On Fedora:
+### From the Releases page
+
+Download the two packages for your system from the newest release, with `SHA256SUMS`, into an empty folder, and go there.
+
+Check that the downloads are whole:
+
+```sh
+sha256sum -c --ignore-missing SHA256SUMS
+```
+
+If you have GitHub's `gh` command, check too that each package was built by doskeep's release workflow:
+
+```sh
+gh attestation verify doskeep-runtime-0.1.0-1.fc43.noarch.rpm --repo michal-b-bozek/doskeep
+```
+
+Use the name of each file you downloaded in place of `doskeep-runtime-0.1.0-1.fc43.noarch.rpm`.
+
+On Fedora 43 or 44:
+
+```sh
+sudo dnf install ./doskeep-*.rpm
+```
+
+On Debian 13:
+
+```sh
+sudo apt install ./doskeep*_all.deb
+```
+
+The RPMs are built on Fedora 43 and the debs on Debian 13, where both are tested.
+
+### Or build them yourself
+
+To build the packages from a copy of doskeep's repository instead, with git, on Fedora:
 
 ```sh
 sudo dnf install git make rpm-build
@@ -33,8 +67,7 @@ make rpm
 sudo dnf install ./build/RPMS/noarch/doskeep-*.rpm
 ```
 
-This installs two packages: `doskeep`, which builds game packages, and `doskeep-runtime`, which runs the games.
-Fedora's DOSBox Staging comes with the runtime.
+This installs the same two packages, built from the clone.
 
 On Debian or Ubuntu:
 
@@ -47,7 +80,9 @@ make deb
 sudo apt install ./build/DEBS/doskeep_*.deb ./build/DEBS/doskeep-runtime_*.deb
 ```
 
-Then, on either system, leave the clone, so that doskeep uses the recipes and DOSBox settings it installed rather than the clone's:
+Fedora's DOSBox Staging comes with the runtime.
+
+If you built the packages, leave the clone, so that doskeep uses the recipes and DOSBox settings it installed rather than the clone's:
 
 ```sh
 cd ~

@@ -13,8 +13,12 @@
 # It assumes Fedora's tools and GNU coreutils, so it runs only inside the
 # container; in-debian is its twin and the two keep the same steps.
 #
+# Run with an output directory, as `run fedora <outdir>` gives it, the last
+# step copies the two packages it built and installed there.
+#
 # Exit statuses: 0 when every check passed, 69 when the environment could
-# not be prepared, 65 when doskeep produced a wrong result.
+# not be prepared or the packages could not be handed out, 65 when doskeep
+# produced a wrong result.
 set -euo pipefail
 IFS=$'\n\t'
 
@@ -478,6 +482,7 @@ main() {
   step_headless_disc
   step_validate
   step_other_format
+  step_handout "${WORK}"/build/RPMS/noarch/doskeep-*.rpm
   printf '\nALL CHECKS PASSED\n'
 }
 

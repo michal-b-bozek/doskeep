@@ -23,9 +23,10 @@ doskeep's tests, in two tiers.
 - `container/lib.sh` is a deliberate exception to the rule that a library never calls `exit`: its job is to end the suite with its exit status, so `fail`, `on_error` and `on_exit` exit, and it says so in a comment.
 - DOSBox runs headless only under `SDL_VIDEODRIVER=offscreen` with `mouse_capture = nomouse`; a session fails on any line matching `BAD_SETTING_RE`, never on one subsystem's prefix.
 - A headless session proves that DOSBox starts, accepts the layered config and runs DOS commands; it reads back no frame, so whether a game plays stays a check by a person.
-- The suites exit 0 when every check passed, 69 when the environment could not be prepared, and 65 when doskeep produced a wrong result.
+- The suites exit 0 when every check passed, 69 when the environment could not be prepared or the packages could not be handed out, and 65 when doskeep produced a wrong result.
   Any other failing command in a body is trapped and exits 65, so the driver reads 125 to 127 only as podman's own failure.
-- The suites copy the checkout and build inside the container; no package or build output is copied back.
+- The suites copy the checkout and build inside the container; no build output is copied back, except that, given an output directory, the last step copies the two doskeep packages the suite built and installed there, for the release workflow.
+  The output directory is the driver's only writable mount, `/out` with `:Z`, and must be empty.
 - A body's media, recipes, packages and test `HOME` live in one `mktemp -d` directory that the EXIT trap removes.
 
 ## Direct ownership
@@ -48,11 +49,12 @@ doskeep's tests, in two tiers.
 | `unit/test_shipped_recipes.py` | `recipes/` holds only `AGENTS.md` and each recipe's folder with its `recipe.yaml` and `icon.svg`; the shipped recipes load; each has exactly one self-contained icon that passes the builder's rules and carries `LICENSE`'s copyright line after its SPDX line, every icon belongs to a recipe, and the fonts the icons credit are exactly the ones NOTICE lists, each credit followed by the font's copyright lines from NOTICE, which the comment of `debian/copyright`'s icon stanza also gives; the shipped profiles are exactly the named ones and repeat nothing from `base.conf` |
 | `unit/test_imports.py` | The guard that each module imports only what `src/doskeep/AGENTS.md` allows |
 | `unit/test_lint.py` | The DOSBox probe and the recipe and config checks behind `doskeep validate` |
+| `unit/test_release_notes.py` | `scripts/release-notes`: a release's section of the changelog, without its heading, the next section or the reference links, and the failures for a missing or empty section |
 | `unit/test_release_metadata.py` | The facts a release repeats across files agree: the version in its four homes and the bump hook that writes them, the MIT licence, SPDX headers, the installed distribution's name, `.gitignore` covering media, and the ADR index |
-| `container/run` | The host driver: runs `in-fedora` or `in-debian` in a fresh rootless podman container over a read-only copy of the checkout; its header gives the image overrides and exit statuses |
+| `container/run` | The host driver: runs `in-fedora` or `in-debian` in a fresh rootless podman container over a read-only copy of the checkout, with an optional output directory for the packages; its header gives the image overrides and exit statuses |
 | `container/in-fedora` | The Fedora body: doskeep's RPMs, two synthetic games, their metadata, a game whose recipe sits in the installed recipes folder and whose RPM carries `LICENSE.icon`, seeding, real headless DOSBox sessions and what they write under the test `HOME`, and `doskeep validate` against the real DOSBox |
 | `container/in-debian` | The Debian body, the twin of `in-fedora`, where that game's copyright file carries the icon's MIT stanza; Debian 13 has no DOSBox Staging, so it skips the DOSBox sessions and checks that `validate` says so |
-| `container/lib.sh` | What the two bodies share: the helpers, the exit statuses, the error and signal traps, and the steps both run alike, from the preflight and the synthetic media to the shipped-icon game, the dry runs, seeding, and output that nobody reads |
+| `container/lib.sh` | What the two bodies share: the helpers, the exit statuses, the error and signal traps, and the steps both run alike, from the preflight and the synthetic media to the shipped-icon game, the dry runs, seeding, output that nobody reads, and handing out doskeep's own packages |
 
 ## How to work
 

@@ -17,6 +17,7 @@ People and agents follow the same rules: [CONTRIBUTING.md](CONTRIBUTING.md) says
 A lower `AGENTS.md` adds or narrows rules for its own paths and never weakens one from this file.
 
 - Packages doskeep builds hold the user's game data: never commit, publish or upload one, or any game archive or disc image.
+  The release workflow publishes only doskeep's own two packages.
 - The version lives in four files, the version homes: `pyproject.toml`, `doskeep.spec`, `Makefile` and `debian/changelog`.
   `mise run release` updates them all, as [CONTRIBUTING.md](CONTRIBUTING.md#releases) says; never run `cog bump` directly.
   `tests/unit/test_release_metadata.py` fails when they disagree.
@@ -43,6 +44,7 @@ A lower `AGENTS.md` adds or narrows rules for its own paths and never weakens on
 | `make rpm` and `make deb` for doskeep's own packages | `Makefile` | [CONTRIBUTING.md](CONTRIBUTING.md#set-up) |
 | A tool pin or a task, then `mise lock` for a pin | `mise.toml` | [CONTRIBUTING.md](CONTRIBUTING.md#run-the-gates) |
 | A CI job; a new gate is a task in `mise.toml`'s `check:ci` and needs no workflow change | `.github/workflows/ci.yml` | [ADR 5](docs/adr/0005-gates-and-tool-pins.md) |
+| Publishing doskeep's own packages on a release tag | `.github/workflows/release.yml` | [ADR 18](docs/adr/0018-publish-doskeeps-packages-as-release-files.md) |
 | A tutorial, a how-to or the architecture page | `docs/` | [docs/README.md](docs/README.md) |
 | A rule for contributors | `CONTRIBUTING.md` | [ADR 2](docs/adr/0002-where-each-kind-of-text-lives.md) |
 | Any path owned directly by this layer | `layer-map.md` | its ownership table |
