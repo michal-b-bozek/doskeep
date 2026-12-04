@@ -41,8 +41,8 @@ On GitHub, set up outside the repository: the `release` environment has the main
     Test: by hand: read the publish job's packages step.
 13. WHEN publish runs, THEN it creates the Release for the tag in one step, titled `doskeep <version>`, with the release notes, the four packages and `SHA256SUMS`, and each package carries a build provenance attestation.
     Test: by hand: run the workflow on v0.1.0 with `workflow_dispatch`, approve, and check the Release has the four packages, `SHA256SUMS` and passing `sha256sum -c SHA256SUMS` and `gh attestation verify <file> --repo michal-b-bozek/doskeep` for each package.
-14. IF a Release for the tag already exists, THEN publish fails and changes nothing.
-    Test: by hand: after v0.1.0 is published, dispatch the workflow for v0.1.0 again, approve, and check that publish fails.
+14. IF a Release for the tag already exists, THEN the check job fails and nothing else runs; publish checks again before it attests anything, so a refused run writes nothing.
+    Test: by hand: after v0.1.0 is published, dispatch the workflow for v0.1.0 again, and check that the check job fails and no job after it runs.
 15. The workflow's token has no permissions by default; only publish may write, with `contents`, `id-token` and `attestations`; every checkout sets `persist-credentials: false`, every action is pinned by commit, every job has a timeout, and runs for one tag never cancel each other.
     Test: `mise run lint` (actionlint and `zizmor --pedantic`), and by hand: read `release.yml`.
 
