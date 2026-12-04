@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Print the notes of one release: the body of CHANGELOG.md's section
+# `## [VERSION] - DATE`, without its heading, from the line after it to the
+# line before the next section or the reference links at the bottom. The
+# release workflow passes them to the GitHub Release.
+#
+# Usage: release-notes <version> [<changelog>]
+# The version is plain X.Y.Z, without the tag's v. The changelog is
+# CHANGELOG.md in the working directory unless another file is named.
+#
+# Exit statuses: 0 printed, 2 for a wrong argument, 65 when the changelog
+# has no section for the version or the section is empty, or 66 when the
+# changelog cannot be read.
+set -euo pipefail
+IFS=$'\n\t'
+
+readonly EX_USAGE=2
+readonly EX_DATAERR=65
+readonly EX_NOINPUT=66
+
+usage() {
+  printf 'usage: release-notes <version> [<changelog>]\n' >&2
+  exit "${EX_USAGE}"
+}
+
+main() {
+  (($# == 1 || $# == 2)) || usage
+  local version="$1" changelog="${2:-CHANGELOG.md}"
+  if ! [[ ${version} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    printf 'release-notes: %s is not a plain X.Y.Z version\n' "${version}" >&2
+    exit "${EX_USAGE}"
+  fi
+  if [[ ! -f ${changelog} || ! -r ${changelog} ]]; then
+    printf 'release-notes: cannot read %s\n' "${changelog}" >&2
+    exit "${EX_NOINPUT}"
+  fi
+
+  # The heading is matched as a fixed string, so the dots in the version
+  # match only dots. The section ends at the next `## ` heading or at the
+  # first reference link, `[x]: url`. Blank lines around the body are
+  # dropped.
+  local heading="## [${version}] - " notes status=0
+  notes=$(awk -v heading="${heading}" '
+    index($0, heading) == 1 { inside = 1; found = 1; next }
+    inside && (/^## / || /^\[.*\]: /) { inside = 0 }
+    inside { print }
+    END { if (!found) exit 3 }
+  ' "${changelog}") || status=$?
+  if ((status == 3)); then
+    printf 'release-notes: %s has no section for %s\n' "${changelog}" "${version}" >&2
+    exit "${EX_DATAERR}"
+  elif ((status != 0)); then
+    printf 'release-notes: awk could not read %s\n' "${changelog}" >&2
+    exit "${EX_NOINPUT}"
+  fi
+  # Trim the blank lines before and after the body.
+  notes=$(sed -e '/./,$!d' <<< "${notes}")
+  if [[ -z ${notes//[[:space:]]/} ]]; then
+    printf 'release-notes: the section for %s in %s is empty\n' "${version}" "${changelog}" >&2
+    exit "${EX_DATAERR}"
+  fi
+  printf '%s\n' "${notes}"
+}
+
+main "$@"

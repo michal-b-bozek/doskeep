@@ -73,6 +73,8 @@ The Fedora suite also runs DOSBox Staging with no window, under `SDL_VIDEODRIVER
 The suites need the network and take a few minutes, so `check` leaves them out.
 Run them after a change to packaging, the launcher or the DOSBox settings.
 
+`tests/container/run fedora <dir>` and `tests/container/run debian <dir>`, given an empty directory, copy the two doskeep packages the suite built and installed into it once every step has passed; the release workflow publishes those.
+
 Whether a game plays is checked by hand on a desktop, because nothing looks at what DOSBox draws.
 
 ### Optional git hooks
@@ -160,6 +162,27 @@ Then `mise run release` writes `CHANGELOG.md`, through cog's post-bump hooks and
 It pushes nothing, so read the commit and the changelog before you push them together.
 If it fails before cocogitto makes its commit, discard the version files its hooks changed with `git restore --staged --worktree -- pyproject.toml doskeep.spec Makefile debian/changelog uv.lock`, fix the cause, and run it again.
 If it fails after cocogitto has made the commit, the commit has no sign-off: remove it and its tag with `git tag -d vX.Y.Z && git reset --hard HEAD~1`, fix the cause, and run it again.
+
+### Publishing the packages
+
+The pushed tag starts the release workflow, `.github/workflows/release.yml`, which publishes doskeep's own packages as [ADR 18](docs/adr/0018-publish-doskeeps-packages-as-release-files.md) decides.
+It checks the tag: `vX.Y.Z`, on `main`, the version in `pyproject.toml`, and a section in `CHANGELOG.md`.
+It then runs both container suites on the tag, each of which hands out the two packages it built, installed and tested.
+The publish job then waits for the maintainer's approval in the `release` environment.
+Approve it on the run's page in Actions, under Review deployments, once both suites have passed; `gh run watch` follows the run, and `gh run view <id>` gives its page.
+Once approved, it writes `SHA256SUMS`, attests the four packages, and creates the Release for the tag with the changelog's section as its notes.
+
+Only doskeep's own packages are published: never a game package, and never anything holding game data.
+
+If a check or a suite fails, fix the cause; if the failure had nothing to do with the tag, such as the network, re-run the failed jobs from the run's page.
+To publish a tag the workflow did not run for, such as one older than the workflow, start it by hand from `main`:
+
+```sh
+gh workflow run release.yml --ref main -f tag=vX.Y.Z
+```
+
+A published Release cannot change, and the workflow fails if one already exists for the tag.
+So a Release that went out wrong is not edited or replaced: fix the cause and make a new patch release.
 
 `CHANGELOG.md` is written from the commit headers, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, and never edited by hand.
 A `feat` commit is listed under Added, `perf` under Changed, `fix` under Fixed, and `fix(security)` under Security alone; the other types are left out.

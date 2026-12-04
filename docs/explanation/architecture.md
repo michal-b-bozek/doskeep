@@ -114,6 +114,7 @@ In a fresh container, each builds doskeep's own packages, and installs them with
 It then builds games with the installed doskeep and installs them.
 On Fedora, which packages DOSBox Staging, it also runs them in DOSBox with no window.
 The tests use the installed commands rather than the Python modules, so a fault in the packaging cannot hide.
+A release publishes the very packages these tests built, installed and passed ([ADR 18](../adr/0018-publish-doskeeps-packages-as-release-files.md)).
 
 DOSBox Staging runs with no window (headless) under `SDL_VIDEODRIVER=offscreen`, with mouse capture turned off.
 The Fedora tests start each game's DOSBox settings that way, and fail if DOSBox reports any setting as invalid.

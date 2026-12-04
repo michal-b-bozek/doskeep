@@ -9,6 +9,20 @@ Say what is affected, how to reproduce it, and which commit you tested.
 Do not attach game data, disc images or packages built from them.
 Describe the media instead, or make a small file that shows the problem.
 
+## Verify a download
+
+Each release's packages of doskeep come with a `SHA256SUMS` file and a GitHub build provenance attestation for each package, made by the release workflow that built and tested them.
+Before you install them, check them, beside the downloaded `SHA256SUMS`:
+
+```sh
+sha256sum -c --ignore-missing SHA256SUMS
+gh attestation verify <file> --repo michal-b-bozek/doskeep
+```
+
+The packages carry no GPG signature.
+A package that fails either check did not come from doskeep's release workflow: do not install it, and report it as above.
+doskeep never publishes game packages: a game package offered for download did not come from this project.
+
 ## What runs where
 
 - Building doskeep's own packages (`make rpm`, `make deb`) and building a game package (`doskeep build`) run as your user.

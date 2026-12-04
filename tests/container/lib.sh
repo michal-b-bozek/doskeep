@@ -7,6 +7,9 @@
 # /src) and PLAYER_PATH (the PATH a player's game commands run with) before
 # sourcing this file.
 #
+# The driver sets DOSKEEP_E2E_OUT, the mounted output directory, only when
+# it was given one; step_handout copies doskeep's own packages there.
+#
 # Deliberately, this library calls exit: its fail, on_error and on_exit end
 # the suite with 65 or 69, which is its whole job (see tests/AGENTS.md).
 
@@ -435,4 +438,24 @@ step_seeding() {
   fi
   [[ -f ${c_tree}/GAME.BAT ]] || fail "--reinstall did not copy the game again"
   note "seeded once, kept on the next launch, erased and seeded by --reinstall"
+}
+
+# Hand out doskeep's own packages, the two files given, which the body built
+# and installed, by copying them to the output directory the driver mounted.
+# It is the last step, so they leave only once every check has passed.
+# Without an output directory, nothing leaves the container.
+step_handout() {
+  say "19. handing out doskeep's own packages"
+  local dest="${DOSKEEP_E2E_OUT:-}"
+  if [[ -z ${dest} ]]; then
+    note "no output directory: nothing leaves the container"
+    return 0
+  fi
+  (($# == 2)) || fail "expected doskeep's two packages, found $#: $*"
+  [[ -d ${dest} ]] || unavailable "the output directory is not mounted at ${dest}"
+  cp -- "$@" "${dest}/" || unavailable "could not copy the packages to ${dest}"
+  local file
+  for file in "$@"; do
+    note "${file##*/}"
+  done
 }

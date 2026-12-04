@@ -2,7 +2,12 @@
 # Run one end-to-end suite, tests/container/in-fedora or in-debian, in a
 # fresh container under rootless podman.
 #
-# Usage: run <fedora|debian>
+# Usage: run <fedora|debian> [<outdir>]
+#
+# With <outdir>, an empty directory the caller made, the suite hands out
+# doskeep's own two packages, the ones it built and installed, by copying
+# them there once every step has passed; the release workflow publishes
+# what it finds there. Without it, nothing leaves the container.
 #
 # DOSKEEP_FEDORA_IMAGE and DOSKEEP_DEBIAN_IMAGE override the images. It runs
 # on a developer's machine or in CI, so it needs bash 4.4 or later and
@@ -12,8 +17,10 @@
 # copy_checkout, which says what the copy holds.
 #
 # Exit statuses: the body's own (0 passed, 65 doskeep produced a wrong
-# result, 69 the container could not be prepared), 69 when the checkout,
-# podman, the image or the copy could not be used, or 2 for a wrong argument.
+# result, 69 the container could not be prepared or the packages could not be
+# handed out), 69 when the checkout, podman, the image or the copy could not
+# be used, or 2 for a wrong argument, such as an <outdir> that is not an
+# empty directory.
 # Any other status from the container passes through, such as 128+n when the
 # suite was killed by signal n.
 set -euo pipefail
@@ -30,8 +37,13 @@ SUITE_CONTAINER=""
 SUITE_CLIENT=""
 SUITE_COPY=""
 
+say_usage() {
+  printf 'run: %s\n' "$1" >&2
+  exit "${EX_USAGE}"
+}
+
 usage() {
-  printf 'usage: run <fedora|debian>\n' >&2
+  printf 'usage: run <fedora|debian> [<outdir>]\n' >&2
   exit "${EX_USAGE}"
 }
 
@@ -120,12 +132,29 @@ check_podman() {
   fi
 }
 
+# Print the absolute path of the output directory $1, or exit 2 unless it
+# is an empty directory podman can mount. Empty, so that nothing but this
+# run's packages can be taken for them.
+check_outdir() {
+  local dir="$1" abs left
+  [[ -d ${dir} ]] || say_usage "the output directory ${dir} is not a directory"
+  abs=$(cd -- "${dir}" && pwd -P) || say_usage "could not enter the output directory ${dir}"
+  left=$(find "${abs}" -mindepth 1 -print -quit) ||
+    say_usage "could not list the output directory ${abs}"
+  [[ -z ${left} ]] || say_usage "the output directory ${abs} is not empty"
+  # podman splits --volume on : and on the , of its options.
+  if [[ ${abs} == *[:,]* ]]; then
+    say_usage "the output directory's path ${abs} holds : or , which podman cannot mount"
+  fi
+  printf '%s\n' "${abs}"
+}
+
 main() {
   # mapfile -d and wait on a process substitution came in bash 4.4.
   if ((BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4))); then
     say_unavailable "this driver needs bash 4.4 or later; this is bash ${BASH_VERSION}"
   fi
-  (($# == 1)) || usage
+  (($# == 1 || $# == 2)) || usage
   local image body
   case "$1" in
     fedora)
@@ -146,6 +175,12 @@ main() {
   fi
   repo=$(cd -- "${here}/../.." && pwd -P) ||
     say_unavailable "could not find the checkout from ${here}"
+
+  # The output directory, as an absolute path, or empty without one.
+  local out=""
+  if (($# == 2)); then
+    out=$(check_outdir "$2")
+  fi
 
   check_podman
 
@@ -171,6 +206,9 @@ main() {
   # container; it never switches SELinux off. Only the copy is relabelled,
   # never the checkout, so its untracked files keep their own labels. The
   # body and lib.sh beside it run from that mount.
+  # The output directory, when there is one, is the only writable mount, at
+  # /out, with the same private label; DOSKEEP_E2E_OUT tells the body to
+  # copy its packages there.
   # --init: bash is not PID 1, so a signal reaches it and its children are
   # reaped. podman runs in the background and is waited for, because wait
   # returns on a trapped signal at once, where a foreground podman would
@@ -181,8 +219,12 @@ main() {
   SUITE_CONTAINER="doskeep-e2e-${body}-${SUITE_COPY##*.}"
   trap 'stop_suite INT' INT
   trap 'stop_suite TERM' TERM
+  local -a handout=()
+  if [[ -n ${out} ]]; then
+    handout=(--volume "${out}:/out:Z" --env DOSKEEP_E2E_OUT=/out)
+  fi
   podman run --rm --init --pull=newer --replace --name "${SUITE_CONTAINER}" \
-    --volume "${SUITE_COPY}:/src:ro,Z" \
+    --volume "${SUITE_COPY}:/src:ro,Z" "${handout[@]}" \
     "${image}" bash "/src/tests/container/${body}" &
   SUITE_CLIENT=$!
   local status=0

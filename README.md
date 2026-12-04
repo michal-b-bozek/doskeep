@@ -34,7 +34,22 @@ This is selfware: a tool written for my own machines and shared as-is.
 
 ## Quick start
 
-On Fedora, clone this repository, build and install doskeep, then build a package from your own copy of a game:
+Download doskeep's two packages for your system, `doskeep` and `doskeep-runtime`, from the newest release on the [Releases page](https://github.com/michal-b-bozek/doskeep/releases), into an empty folder, and install them from there.
+On Fedora 43 or 44:
+
+```sh
+sudo dnf install ./doskeep-*.rpm
+```
+
+On Debian 13, where you also supply DOSBox Staging, as [Limits](#limits) says:
+
+```sh
+sudo apt install ./doskeep*_all.deb
+```
+
+To check a download, run `sha256sum -c --ignore-missing SHA256SUMS` beside the release's `SHA256SUMS`, and `gh attestation verify <file> --repo michal-b-bozek/doskeep` for each package.
+
+Or, on Fedora, clone this repository, build doskeep's packages and install them:
 
 ```sh
 sudo dnf install git make rpm-build
@@ -45,6 +60,11 @@ make rpm
 sudo dnf install ./build/RPMS/noarch/doskeep-*.rpm
 # leave the clone, so that doskeep uses the recipes and DOSBox settings it installed rather than the clone's
 cd ~
+```
+
+Then build a package from your own copy of a game:
+
+```sh
 doskeep build dune2 --source ~/games/dune2.zip
 ```
 
@@ -59,7 +79,7 @@ doskeep-dune2
 
 Your saves stay outside the package, in `~/.local/share/doskeep/dune2/c/`, as [Find your saves](docs/tutorials/getting-started.md#6-find-your-saves) explains.
 
-The [tutorial](docs/tutorials/getting-started.md) takes you through each step, on Debian too.
+The [tutorial](docs/tutorials/getting-started.md) takes you through each step, on Debian too, including how to [check a download](docs/tutorials/getting-started.md#from-the-releases-page).
 
 ## Limits
 

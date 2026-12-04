@@ -1,0 +1,200 @@
+# Publish doskeep's own packages, doskeep and doskeep-runtime, as files on
+# a GitHub Release (ADR 18). A release tag vX.Y.Z, pushed by the maintainer
+# after `mise run release`, starts it; workflow_dispatch from main publishes
+# a tag that already exists, such as one older than this workflow. The
+# container suites build the packages, install and test them, and hand out
+# exactly what they tested. The publish job waits for the maintainer's
+# approval in the release environment, then checksums and attests the four
+# packages and creates the Release with every file at once, as a published
+# Release cannot change. It never publishes a game package.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release tag to publish, such as v0.1.0"
+        required: true
+        type: string
+
+permissions: {}
+
+# One run per tag at a time, and a second run waits rather than cancelling
+# one that may be publishing.
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  # The tag being published: the pushed tag, or the dispatch's input. It
+  # reaches scripts through the environment, never through template
+  # expansion in a script.
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  # Refuse a tag that is not a release of main, or whose version or notes
+  # are missing, before any suite spends its minutes.
+  check:
+    name: check the tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # read the tag, main and the changelog
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Every branch and tag, to find the tag and main's history.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: tag
+        run: |
+          if ! [[ ${TAG} =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::${TAG} is not a release tag vX.Y.Z"
+            exit 1
+          fi
+          commit=$(git rev-parse --verify --quiet "refs/tags/${TAG}^{commit}") || {
+            echo "::error::there is no tag ${TAG}"
+            exit 1
+          }
+          if ! git merge-base --is-ancestor "${commit}" refs/remotes/origin/main; then
+            echo "::error::${TAG} is not on main"
+            exit 1
+          fi
+          version=$(git show "${commit}:pyproject.toml" | sed -n 's/^version = "\(.*\)"$/\1/p')
+          if [[ ${version} != "${TAG#v}" ]]; then
+            echo "::error::pyproject.toml at ${TAG} says version '${version}', not ${TAG#v}"
+            exit 1
+          fi
+
+      # The notes come from the changelog at the tag, read with this
+      # commit's script, which an older tag may not have.
+      - name: release notes
+        run: |
+          mkdir -p -- "${RUNNER_TEMP}/notes"
+          git show "refs/tags/${TAG}:CHANGELOG.md" > "${RUNNER_TEMP}/CHANGELOG.md"
+          scripts/release-notes "${TAG#v}" "${RUNNER_TEMP}/CHANGELOG.md" > "${RUNNER_TEMP}/notes/notes.md"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/notes/notes.md
+          if-no-files-found: error
+
+  # The container suites, as in ci.yml, on the tag's sources. Each builds
+  # doskeep's packages, installs and tests them, and only once every step
+  # has passed copies the two packages it tested to the output directory.
+  suite:
+    name: ${{ matrix.title }} packages
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read # check out the tag
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: fedora
+            title: Fedora 43
+          - distro: debian
+            title: Debian 13
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The workflow's own commit too, for its suites below.
+          fetch-depth: 0
+          persist-credentials: false
+          ref: refs/tags/${{ env.TAG }}
+
+      # The packages are built from the tag, but the suites come from the
+      # workflow's commit, which hands the packages out; on a tag push the
+      # two are the same commit.
+      - name: suites from the workflow's commit
+        run: git checkout "${GITHUB_SHA}" -- tests/container
+
+      - name: podman version
+        run: podman version
+
+      - name: suite
+        env:
+          DISTRO: ${{ matrix.distro }}
+        run: |
+          mkdir -p -- "${RUNNER_TEMP}/packages"
+          tests/container/run "${DISTRO}" "${RUNNER_TEMP}/packages"
+          ls -l -- "${RUNNER_TEMP}/packages"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-${{ matrix.distro }}
+          path: ${{ runner.temp }}/packages/
+          if-no-files-found: error
+
+  # The one job that writes, and only once the maintainer approves it in the
+  # release environment.
+  publish:
+    name: publish
+    needs: [check, suite]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write # create the Release and upload its files
+      id-token: write # sign the attestations with the workflow's identity
+      attestations: write # store the attestations
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: packages
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-notes
+          path: notes
+
+      # Exactly doskeep's four packages for this version, and nothing else,
+      # such as a game package, may be published.
+      - name: packages
+        working-directory: packages
+        run: |
+          version="${TAG#v}"
+          expected=$(printf '%s\n' \
+            "doskeep-${version}-1.fc43.noarch.rpm" \
+            "doskeep-runtime-${version}-1.fc43.noarch.rpm" \
+            "doskeep-runtime_${version}_all.deb" \
+            "doskeep_${version}_all.deb" | LC_ALL=C sort)
+          found=$(find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort)
+          if [[ ${found} != "${expected}" ]]; then
+            echo "::error::expected exactly these packages:"
+            printf '%s\n' "${expected}"
+            echo "::error::but found these files:"
+            printf '%s\n' "${found}"
+            exit 1
+          fi
+          sha256sum -- *.rpm *.deb > SHA256SUMS
+          cat SHA256SUMS
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            packages/*.rpm
+            packages/*.deb
+
+      # Every file in one call: a published Release cannot change, so it is
+      # made whole or not at all. A Release for the tag already there is a
+      # failure, never something to add to.
+      - name: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
+            echo "::error::a Release for ${TAG} already exists"
+            exit 1
+          fi
+          gh release create "${TAG}" --repo "${GITHUB_REPOSITORY}" --verify-tag \
+            --title "doskeep ${TAG#v}" --notes-file notes/notes.md \
+            packages/*.rpm packages/*.deb packages/SHA256SUMS
