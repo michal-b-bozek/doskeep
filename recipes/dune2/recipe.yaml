@@ -14,8 +14,13 @@
 # it is not applied here.
 
 id: dune2
-# The package builds and starts; nobody has yet recorded playing it through.
-maturity: builds
+# Played through on Fedora 44 with DOSBox Staging 0.82.2, and the settings
+# below are the ones it was played with.
+maturity: verified
+provenance:
+  verified-by: Michał Bogusław Bożek
+  media: The release, as a directory
+  date: "2026-12-04"
 homepage: https://en.wikipedia.org/wiki/Dune_II
 name: Dune II
 longname: "Dune II: The Building of a Dynasty"

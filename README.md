@@ -26,13 +26,11 @@ This is selfware: a tool written for my own machines and shared as-is.
 
 | Game | Media tested with | Status | Tested |
 | --- | --- | --- | --- |
-| Dune (CD-ROM) | A disc image of the CD-ROM | Builds and starts (headless check) | Fedora 44, November 2026 |
-| Dune II | The release, as a directory | Builds and starts (headless check) | Fedora 44, November 2026 |
-| Polanie | The release, as a directory | Builds and starts (headless check) | Fedora 44, November 2026 |
+| Dune (CD-ROM) | A disc image of the CD-ROM | Played through | Fedora 44, December 2026 |
+| Dune II | The release, as a directory | Played through | Fedora 44, December 2026 |
+| Polanie | The release, as a directory | Played through | Fedora 44, December 2026 |
 
-"Builds and starts" means the package built, installed, and started the game in DOSBox with no window, without an error.
-Nobody has played these games through doskeep on a desktop yet.
-That is still to be done by hand.
+"Played through" means a person built and installed the package and played the game through on a desktop, so the recipe's `maturity` is `verified`.
 
 ## Quick start
 

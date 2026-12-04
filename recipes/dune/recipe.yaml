@@ -15,8 +15,13 @@
 # marker, which shows the game is installed, and the program to run.
 
 id: dune
-# The package builds and starts; nobody has yet recorded playing it through.
-maturity: builds
+# Played through on Fedora 44 with DOSBox Staging 0.82.2, and the settings
+# below are the ones it was played with.
+maturity: verified
+provenance:
+  verified-by: Michał Bogusław Bożek
+  media: The CD-ROM edition, as a disc image
+  date: "2026-12-04"
 homepage: https://en.wikipedia.org/wiki/Dune_(video_game)
 name: Dune
 longname: Dune (CD-ROM)
