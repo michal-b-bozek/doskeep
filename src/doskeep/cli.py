@@ -13,12 +13,12 @@ exit 1, with the traceback under `--verbose`; without it, the line ends
 """
 
 from collections.abc import Sequence
+from enum import StrEnum
 import logging
 from pathlib import Path
 import tempfile
 from typing import Annotated, Final, NoReturn, cast
 
-import click
 import typer
 
 from doskeep import builder, command, config, lint, log, packaging, recipe
@@ -36,6 +36,18 @@ RERUN: Final = f"as {PROGRAM} --verbose <command>"
 logger = logging.getLogger("doskeep.cli")
 
 app = command.plain_app()
+
+
+class PackageFormatOption(StrEnum):
+    """The `--format` values accepted by `doskeep build`.
+
+    Using `StrEnum` rather than `typer.Option(click_type=...)` keeps
+    `--format` working on both Typer 0.15 (Debian 13) and Typer 0.29
+    (Fedora 45), which removed `click_type`.
+    """
+
+    RPM = "rpm"
+    DEB = "deb"
 
 
 def fail(message: object) -> NoReturn:
@@ -107,10 +119,9 @@ def build(
         ),
     ],
     fmt: Annotated[
-        str | None,
+        PackageFormatOption | None,
         typer.Option(
             "--format",
-            click_type=click.Choice(packaging.PACKAGE_FORMATS),
             help="The package format; the default is this machine's.",
         ),
     ] = None,
@@ -134,9 +145,9 @@ def build(
     if not source.exists():
         hint = f" (expected: {game.source_hint})" if game.source_hint else ""
         fail(f"no such media: {source}{hint}")
-    # reason: --format is a click.Choice of PACKAGE_FORMATS, so Click has
-    # already refused any other name.
-    chosen = cast("packaging.PackageFormat", fmt) if fmt else packaging.detect_format()
+    chosen: packaging.PackageFormat = (
+        fmt.value if fmt is not None else packaging.detect_format()
+    )
     host = builder.BuildHost(
         packager=config.packager(settings), profile_dir=settings.profile_dir
     )

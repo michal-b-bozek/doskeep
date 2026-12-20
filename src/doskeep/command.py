@@ -12,7 +12,7 @@ import logging
 import os
 import sys
 import traceback
-from typing import Final, NoReturn, cast
+from typing import Final, NoReturn, Protocol, cast
 
 import click
 import typer
@@ -25,15 +25,62 @@ INTERRUPTED: Final = 130
 VERBOSE_FLAGS: Final = frozenset({"-v", "--verbose"})
 
 
+class _RunnableCommand(Protocol):
+    """The Click command surface `invoke` calls (Click or Typer's bundled copy)."""
+
+    def main(
+        self,
+        *,
+        args: Sequence[str] | None = ...,
+        prog_name: str | None = ...,
+        standalone_mode: bool = ...,
+    ) -> object: ...
+
+
+class _ShowableError(Protocol):
+    """A Click or Typer usage error that formats itself and carries an exit code."""
+
+    exit_code: int
+
+    def show(self) -> None: ...
+
+
+def _click_error_types() -> tuple[type[Exception], ...]:
+    """Return Click's ClickException, and Typer's bundled one when present.
+
+    Typer 0.29 bundles its own Click under `typer._click`, whose exceptions
+    do not inherit from the standalone `click` package.
+    """
+    types: list[type[Exception]] = [click.ClickException]
+    bundled: object = getattr(typer, "_click", None)
+    bundled_exc: object = getattr(bundled, "ClickException", None)
+    if (
+        isinstance(bundled_exc, type)
+        and issubclass(bundled_exc, Exception)
+        and bundled_exc not in types
+    ):
+        types.append(bundled_exc)
+    return tuple(types)
+
+
+def _abort_error_types() -> tuple[type[BaseException], ...]:
+    """Return Click's Abort, and Typer's Abort when they are distinct classes."""
+    if typer.Abort is click.Abort:
+        return (click.Abort,)
+    return (click.Abort, typer.Abort)
+
+
 def plain_app() -> typer.Typer:
     """Return a Typer app whose help and errors are plain text.
 
     No Rich markup, no pretty tracebacks and no shell-completion options.
-    Typer also escapes plain help for Rich whenever Rich can be imported,
-    which shows a backslash before `[required]`, so it is told Rich is absent.
+    Older Typer releases also escape plain help for Rich whenever Rich can
+    be imported, which shows a backslash before `[required]`, so it is told
+    Rich is absent when that flag exists.
     """
-    # reason: `rich` is Typer's own optional-import flag, not part of its API.
-    typer.core.rich = None  # pyright: ignore[reportPrivateImportUsage]
+    if hasattr(typer.core, "rich"):
+        # reason: `rich` is Typer's own optional-import flag, not part of its API.
+        typer.core.rich = None  # pyright: ignore[reportPrivateImportUsage]
     return typer.Typer(
         add_completion=False,
         rich_markup_mode=None,
@@ -48,7 +95,7 @@ def fail(message: object, *, program: str) -> NoReturn:
 
 
 def invoke(
-    command: click.Command,
+    command: _RunnableCommand,
     argv: Sequence[str] | None,
     program: str,
     *,
@@ -81,20 +128,19 @@ def invoke(
 
 
 def _run(
-    command: click.Command, args: list[str], program: str, rerun: str
+    command: _RunnableCommand, args: list[str], program: str, rerun: str
 ) -> tuple[int, bool]:
     """Run the command; return its exit status, and whether it reported an error."""
     log.reset()
     try:
-        # reason: Click types main()'s result as Any; it is checked below.
-        result = cast(
-            "object",
-            command.main(args=args, prog_name=program, standalone_mode=False),
-        )
-    except click.ClickException as exc:
-        exc.show()
-        return exc.exit_code, True
-    except click.Abort:
+        result = command.main(args=args, prog_name=program, standalone_mode=False)
+    except _click_error_types() as exc:
+        # reason: every type in _click_error_types() is Click's ClickException
+        # (standalone or Typer's bundled copy), which has show() and exit_code.
+        shown_error = cast("_ShowableError", exc)
+        shown_error.show()
+        return shown_error.exit_code, True
+    except _abort_error_types():
         print(f"{program}: aborted", file=sys.stderr)
         return 1, True
     except KeyboardInterrupt:

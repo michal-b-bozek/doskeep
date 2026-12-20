@@ -10,7 +10,7 @@ import zipfile
 import pytest
 import yaml
 
-from doskeep import cli, config
+from doskeep import cli, config, packaging
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -103,6 +103,12 @@ def test_a_usage_error_exits_2(
 
     assert (status, out) == (2, "")
     assert "Usage: doskeep" in err
+
+
+def test_format_option_choices_match_supported_package_formats() -> None:
+    assert tuple(option.value for option in cli.PackageFormatOption) == (
+        packaging.PACKAGE_FORMATS
+    )
 
 
 def test_a_bad_setting_is_one_line_naming_the_variable(
