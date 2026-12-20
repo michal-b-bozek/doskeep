@@ -6,6 +6,14 @@ It is written from the commits at each release, and never edited by hand.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-20
+
+### Fixed
+
+- **packaging:** Install doskeep outside site-packages in RPMs ([094d451](https://github.com/michal-b-bozek/doskeep/commit/094d451a5b7d6febae157f9132efb21c380de692))
+- **cli:** Keep CLI and launcher working under Typer 0.29 ([92ba862](https://github.com/michal-b-bozek/doskeep/commit/92ba862dbfb9a9b3acdff5cc4590ef63a282fa63))
+- **ci:** Refuse a released tag before building or attesting ([54cf4cf](https://github.com/michal-b-bozek/doskeep/commit/54cf4cfae695da408e1a89c1488c6933d543746d))
+
 ## [0.1.0] - 2026-12-04
 
 ### Added
@@ -20,5 +28,6 @@ It is written from the commits at each release, and never edited by hand.
 - **builder:** Stage a game from a recipe and media ([397fc5f](https://github.com/michal-b-bozek/doskeep/commit/397fc5f38869a432faa9df2b15161b676cd877b8))
 - **loader:** Load and validate recipes and settings ([2f70a12](https://github.com/michal-b-bozek/doskeep/commit/2f70a12899ae2063f44b0b29e6f96363a90b96f0))
 
-[unreleased]: https://github.com/michal-b-bozek/doskeep/compare/v0.1.0...HEAD
+[unreleased]: https://github.com/michal-b-bozek/doskeep/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/michal-b-bozek/doskeep/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/michal-b-bozek/doskeep/releases/tag/v0.1.0

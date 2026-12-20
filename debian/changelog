@@ -1,8 +1,8 @@
-doskeep (0.1.0) unstable; urgency=medium
+doskeep (0.1.1) unstable; urgency=medium
 
   * The changes are recorded in the commit history, and from the first
     release on in CHANGELOG.md, generated from it:
     https://github.com/michal-b-bozek/doskeep.
     dpkg reads the version from this file.
 
- -- Michał Bogusław Bożek <michal.b.bozek@gmail.com>  Fri, 04 Dec 2026 18:52:06 +0000
+ -- Michał Bogusław Bożek <michal.b.bozek@gmail.com>  Sun, 20 Dec 2026 21:51:56 +0000

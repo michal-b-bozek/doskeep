@@ -1,6 +1,6 @@
 # Package assembly for doskeep itself; the gates and tests are mise tasks.
 NAME    := doskeep
-VERSION := 0.1.0
+VERSION := 0.1.1
 # debhelper's staging trees, logs and stamp, which `make deb` and
 # `make clean` both remove.
 DEB_STAGING := debian/.debhelper debian/tmp debian/doskeep debian/doskeep-runtime \

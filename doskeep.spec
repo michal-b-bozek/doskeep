@@ -4,7 +4,7 @@ Name:           doskeep
 # The version lives in four files (pyproject.toml, this spec, Makefile and
 # debian/changelog); cog's bump-version hook rewrites all four, and a unit
 # test fails when they disagree.
-Version:        0.1.0
+Version:        0.1.1
 # No dist tag: the package installs outside site-packages and has no
 # Python-minor-version dependency, so one noarch RPM works across Fedora
 # releases (ADR 18).
@@ -153,7 +153,7 @@ test -f %{buildroot}%{_datadir}/doskeep/lib/doskeep-%{version}.dist-info/METADAT
 # The version is expanded from the Version: field, so it is not a fifth
 # place to keep in step.
 %changelog
-* Fri Dec 04 2026 Michał Bogusław Bożek <michal.b.bozek@gmail.com> - %{version}-%{release}
+* Sun Dec 20 2026 Michał Bogusław Bożek <michal.b.bozek@gmail.com> - %{version}-%{release}
 - The changes are recorded in the commit history, and from the first
   release on in CHANGELOG.md, generated from it:
   https://github.com/michal-b-bozek/doskeep
