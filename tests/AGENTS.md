@@ -4,7 +4,7 @@
 
 doskeep's tests, in two tiers.
 `unit/` is the pytest suite, one file per module of `src/doskeep/`, plus guards over the repository's own facts.
-`container/` holds the end-to-end suites, which build doskeep's own packages in a clean Fedora 43 or Debian 13 container, install them, and use the installed `doskeep` to build, install and launch synthetic games.
+`container/` holds the end-to-end suites, which build doskeep's own packages in a clean Fedora 43 or Debian 13 container, install them, and use the installed `doskeep` to build, install and launch synthetic games; for Fedora, the same RPMs are also installed and tested in Fedora 45.
 
 ## Local boundaries
 
@@ -51,7 +51,7 @@ doskeep's tests, in two tiers.
 | `unit/test_lint.py` | The DOSBox probe and the recipe and config checks behind `doskeep validate` |
 | `unit/test_release_notes.py` | `scripts/release-notes`: a release's section of the changelog, without its heading, the next section or the reference links, and the failures for a missing or empty section |
 | `unit/test_release_metadata.py` | The facts a release repeats across files agree: the version in its four homes and the bump hook that writes them, the MIT licence, SPDX headers, the installed distribution's name, `.gitignore` covering media, and the ADR index |
-| `container/run` | The host driver: runs `in-fedora` or `in-debian` in a fresh rootless podman container over a read-only copy of the checkout, with an optional output directory for the packages; its header gives the image overrides and exit statuses |
+| `container/run` | The host driver: runs `in-fedora` or `in-debian` in a fresh rootless podman container over a read-only copy of the checkout, with an optional `--from <pkgdir>` for prebuilt Fedora RPMs or an optional output directory for the built packages; its header gives the image overrides and exit statuses |
 | `container/in-fedora` | The Fedora body: doskeep's RPMs, two synthetic games, their metadata, a game whose recipe sits in the installed recipes folder and whose RPM carries `LICENSE.icon`, seeding, real headless DOSBox sessions and what they write under the test `HOME`, and `doskeep validate` against the real DOSBox |
 | `container/in-debian` | The Debian body, the twin of `in-fedora`, where that game's copyright file carries the icon's MIT stanza; Debian 13 has no DOSBox Staging, so it skips the DOSBox sessions and checks that `validate` says so |
 | `container/lib.sh` | What the two bodies share: the helpers, the exit statuses, the error and signal traps, and the steps both run alike, from the preflight and the synthetic media to the shipped-icon game, the dry runs, seeding, output that nobody reads, and handing out doskeep's own packages |
@@ -61,6 +61,6 @@ doskeep's tests, in two tiers.
 - A change to a module changes its `unit/test_<module>.py` in the same commit.
 - A test reads as a sentence about behaviour, arranges its own files under `tmp_path`, and asserts on results rather than on calls.
 - Verify the unit tier with `mise run test`, `mise run lint`, `mise run format:check` and `mise run typecheck`.
-- Verify the end-to-end tier with `mise run test:container` (Fedora 43) and `mise run test:container:deb` (Debian 13); each needs rootless podman and the network, and takes a few minutes.
+- Verify the end-to-end tier with `mise run test:container` (Fedora 43 build and suite, then Fedora 45 install suite) and `mise run test:container:deb` (Debian 13); each needs rootless podman and the network, and takes a few minutes.
   When to run them is in the root `AGENTS.md`; keep the two suites in step.
 - `shellcheck` and `shfmt` check the scripts in `container/` through `mise run lint` and `mise run format:check`.

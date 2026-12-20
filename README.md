@@ -35,7 +35,7 @@ This is selfware: a tool written for my own machines and shared as-is.
 ## Quick start
 
 Download doskeep's two packages for your system, `doskeep` and `doskeep-runtime`, from the newest release on the [Releases page](https://github.com/michal-b-bozek/doskeep/releases), into an empty folder, and install them from there.
-On Fedora 43 or 44:
+On Fedora 43 or later:
 
 ```sh
 sudo dnf install ./doskeep-*.rpm

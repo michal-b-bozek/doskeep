@@ -2,12 +2,18 @@
 # Run one end-to-end suite, tests/container/in-fedora or in-debian, in a
 # fresh container under rootless podman.
 #
-# Usage: run <fedora|debian> [<outdir>]
+# Usage: run [--from <pkgdir>] <fedora|debian> [<outdir>]
 #
 # With <outdir>, an empty directory the caller made, the suite hands out
 # doskeep's own two packages, the ones it built and installed, by copying
 # them there once every step has passed; the release workflow publishes
 # what it finds there. Without it, nothing leaves the container.
+#
+# With --from <pkgdir> (Fedora only), the suite skips building doskeep and
+# installs the prebuilt RPMs from <pkgdir> instead, mounted read-only at
+# /in. CI and releases use this to verify that RPMs built on Fedora 43
+# install and pass the suite on Fedora 45 (ADR 18). Cannot be combined with
+# <outdir>.
 #
 # DOSKEEP_FEDORA_IMAGE and DOSKEEP_DEBIAN_IMAGE override the images. It runs
 # on a developer's machine or in CI, so it needs bash 4.4 or later and
@@ -43,7 +49,7 @@ say_usage() {
 }
 
 usage() {
-  printf 'usage: run <fedora|debian> [<outdir>]\n' >&2
+  printf 'usage: run [--from <pkgdir>] <fedora|debian> [<outdir>]\n' >&2
   exit "${EX_USAGE}"
 }
 
@@ -149,10 +155,32 @@ check_outdir() {
   printf '%s\n' "${abs}"
 }
 
+# Print the absolute path of the prebuilt package directory $1, or exit 2
+# unless it is a non-empty directory podman can mount.
+check_indir() {
+  local dir="$1" abs found
+  [[ -d ${dir} ]] || say_usage "the package directory ${dir} is not a directory"
+  abs=$(cd -- "${dir}" && pwd -P) || say_usage "could not enter the package directory ${dir}"
+  found=$(find "${abs}" -maxdepth 1 -name '*.rpm' -print -quit) ||
+    say_usage "could not list the package directory ${abs}"
+  [[ -n ${found} ]] || say_usage "the package directory ${abs} holds no RPMs"
+  # podman splits --volume on : and on the , of its options.
+  if [[ ${abs} == *[:,]* ]]; then
+    say_usage "the package directory's path ${abs} holds : or , which podman cannot mount"
+  fi
+  printf '%s\n' "${abs}"
+}
+
 main() {
   # mapfile -d and wait on a process substitution came in bash 4.4.
   if ((BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4))); then
     say_unavailable "this driver needs bash 4.4 or later; this is bash ${BASH_VERSION}"
+  fi
+  local prebuilt=""
+  if (($# >= 1)) && [[ $1 == --from ]]; then
+    (($# >= 3)) || usage
+    prebuilt=$(check_indir "$2")
+    shift 2
   fi
   (($# == 1 || $# == 2)) || usage
   local image body
@@ -162,6 +190,7 @@ main() {
       body=in-fedora
       ;;
     debian)
+      [[ -z ${prebuilt} ]] || say_usage "--from is only supported for fedora"
       image="${DOSKEEP_DEBIAN_IMAGE:-docker.io/library/debian:13}"
       body=in-debian
       ;;
@@ -179,6 +208,7 @@ main() {
   # The output directory, as an absolute path, or empty without one.
   local out=""
   if (($# == 2)); then
+    [[ -z ${prebuilt} ]] || say_usage "--from cannot be combined with an output directory"
     out=$(check_outdir "$2")
   fi
 
@@ -219,12 +249,15 @@ main() {
   SUITE_CONTAINER="doskeep-e2e-${body}-${SUITE_COPY##*.}"
   trap 'stop_suite INT' INT
   trap 'stop_suite TERM' TERM
-  local -a handout=()
+  local -a extra_mounts=()
+  if [[ -n ${prebuilt} ]]; then
+    extra_mounts+=(--volume "${prebuilt}:/in:ro,Z" --env DOSKEEP_E2E_IN=/in)
+  fi
   if [[ -n ${out} ]]; then
-    handout=(--volume "${out}:/out:Z" --env DOSKEEP_E2E_OUT=/out)
+    extra_mounts+=(--volume "${out}:/out:Z" --env DOSKEEP_E2E_OUT=/out)
   fi
   podman run --rm --init --pull=newer --replace --name "${SUITE_CONTAINER}" \
-    --volume "${SUITE_COPY}:/src:ro,Z" "${handout[@]}" \
+    --volume "${SUITE_COPY}:/src:ro,Z" "${extra_mounts[@]}" \
     "${image}" bash "/src/tests/container/${body}" &
   SUITE_CLIENT=$!
   local status=0

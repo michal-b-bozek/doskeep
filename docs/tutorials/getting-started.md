@@ -5,7 +5,7 @@ At the end, the game is in your applications menu and starts like any other prog
 
 You need:
 
-- Fedora 43 or 44, or Debian 13;
+- Fedora 43 or later, or Debian 13;
 - on Debian, DOSBox Staging 0.82 or later, which you supply yourself, as [step 2](#2-on-debian-or-ubuntu-get-dosbox-staging) explains;
 - a copy of a DOS game you own, as a directory or an archive of one.
 
@@ -35,12 +35,12 @@ sha256sum -c --ignore-missing SHA256SUMS
 If you have GitHub's `gh` command, check too that each package was built by doskeep's release workflow:
 
 ```sh
-gh attestation verify doskeep-runtime-0.1.0-1.fc43.noarch.rpm --repo michal-b-bozek/doskeep
+gh attestation verify doskeep-runtime-0.1.1-1.noarch.rpm --repo michal-b-bozek/doskeep
 ```
 
-Use the name of each file you downloaded in place of `doskeep-runtime-0.1.0-1.fc43.noarch.rpm`.
+Use the name of each file you downloaded in place of `doskeep-runtime-0.1.1-1.noarch.rpm`.
 
-On Fedora 43 or 44:
+On Fedora 43 or later:
 
 ```sh
 sudo dnf install ./doskeep-*.rpm
@@ -52,7 +52,7 @@ On Debian 13:
 sudo apt install ./doskeep*_all.deb
 ```
 
-The RPMs are built on Fedora 43 and the debs on Debian 13, where both are tested.
+The RPMs are built on Fedora 43, verified on Fedora 43 and 45, and install outside `site-packages` so they survive Fedora upgrades across Python versions; the debs are built and tested on Debian 13.
 
 ### Or build them yourself
 

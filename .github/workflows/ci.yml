@@ -102,7 +102,10 @@ jobs:
 
   # The container suites build doskeep's own packages inside the current
   # Fedora 43 and Debian 13 images, install them, build and install a
-  # synthetic game with the installed tool, and boot DOSBox headless.
+  # synthetic game with the installed tool, and boot DOSBox headless. For
+  # Fedora, the exact RPMs built on Fedora 43 (Python 3.14) are also
+  # installed and tested in Fedora 45 (Python 3.15) to verify that they
+  # survive Python minor-version upgrades (ADR 18).
   # They call the driver directly, so a broken tool pin cannot hide a
   # packaging fault. Each suite is its own required check, and one failing
   # never cancels the other.
@@ -131,4 +134,12 @@ jobs:
       - name: suite
         env:
           DISTRO: ${{ matrix.distro }}
-        run: tests/container/run "${DISTRO}"
+        run: |
+          if [[ ${DISTRO} == fedora ]]; then
+            mkdir -p -- "${RUNNER_TEMP}/packages"
+            tests/container/run fedora "${RUNNER_TEMP}/packages"
+            DOSKEEP_FEDORA_IMAGE=registry.fedoraproject.org/fedora:45 \
+              tests/container/run --from "${RUNNER_TEMP}/packages" fedora
+          else
+            tests/container/run "${DISTRO}"
+          fi

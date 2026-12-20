@@ -56,14 +56,18 @@ expect_no_bad_setting() {
 }
 
 step_dependencies() {
-  say "1. installing the build dependencies"
-  if ! dnf -q -y install dnf5-plugins make tar gzip findutils > "${LOG}" 2>&1; then
-    fail_with_log "could not install the build tools" "${EX_UNAVAILABLE}"
-  fi
-  # BuildRequires come from doskeep.spec itself, so a missing one fails the
-  # build below rather than hiding behind this list.
-  if ! dnf -q -y builddep /src/doskeep.spec > "${LOG}" 2>&1; then
-    fail_with_log "could not install doskeep.spec's BuildRequires" "${EX_UNAVAILABLE}"
+  if [[ -n ${DOSKEEP_E2E_IN:-} ]]; then
+    say "1. installing the test tools (prebuilt RPM mode)"
+  else
+    say "1. installing the build dependencies"
+    if ! dnf -q -y install dnf5-plugins make tar gzip findutils > "${LOG}" 2>&1; then
+      fail_with_log "could not install the build tools" "${EX_UNAVAILABLE}"
+    fi
+    # BuildRequires come from doskeep.spec itself, so a missing one fails the
+    # build below rather than hiding behind this list.
+    if ! dnf -q -y builddep /src/doskeep.spec > "${LOG}" 2>&1; then
+      fail_with_log "could not install doskeep.spec's BuildRequires" "${EX_UNAVAILABLE}"
+    fi
   fi
   # What the suite itself uses: the media tools, DOSBox and man.
   if ! dnf -q -y install rpm-build xorriso zip man-db groff-base util-linux \
@@ -74,23 +78,34 @@ step_dependencies() {
 }
 
 step_build_doskeep() {
-  say "3. building doskeep's own RPMs"
-  if ! make -C "${WORK}" rpm > "${LOG}" 2>&1; then
-    fail_with_log "make rpm failed"
+  local pkg_dir="${DOSKEEP_E2E_IN:-${WORK}/build/RPMS/noarch}"
+  if [[ -n ${DOSKEEP_E2E_IN:-} ]]; then
+    say "3. checking the prebuilt RPMs from ${DOSKEEP_E2E_IN}"
+  else
+    say "3. building doskeep's own RPMs"
+    if ! make -C "${WORK}" rpm > "${LOG}" 2>&1; then
+      fail_with_log "make rpm failed"
+    fi
   fi
-  local rpms
-  rpms=$(find "${WORK}/build/RPMS/noarch" -name '*.rpm' -printf '%f\n' | sort)
+  local version rpms expected
+  version=$(sed -n 's/^Version:[[:space:]]*//p' "${WORK}/doskeep.spec")
+  [[ -n ${version} ]] || fail "could not read Version from doskeep.spec"
+  rpms=$(find "${pkg_dir}" -maxdepth 1 -name '*.rpm' -printf '%f\n' | LC_ALL=C sort)
   printf '%s\n' "${rpms}" | indent
-  expect "${rpms}" "doskeep-0" "make rpm did not build doskeep"
-  expect "${rpms}" "doskeep-runtime-0" "make rpm did not build doskeep-runtime"
+  expected=$(printf '%s\n' \
+    "doskeep-${version}-1.noarch.rpm" \
+    "doskeep-runtime-${version}-1.noarch.rpm")
+  [[ ${rpms} == "${expected}" ]] ||
+    fail "expected distro-independent RPMs (${expected}), found: ${rpms}"
 }
 
 step_install_doskeep() {
   say "4. installing doskeep's own RPMs"
+  local pkg_dir="${DOSKEEP_E2E_IN:-${WORK}/build/RPMS/noarch}"
   # tsflags= clears the nodocs flag Fedora's container images set, so the
   # documentation installs as it does on a desktop.
   if ! dnf -q -y --setopt=tsflags= install \
-    "${WORK}"/build/RPMS/noarch/doskeep-*.rpm > "${LOG}" 2>&1; then
+    "${pkg_dir}"/doskeep-*.rpm > "${LOG}" 2>&1; then
     fail_with_log "could not install doskeep's RPMs"
   fi
   command -v doskeep > /dev/null || fail "doskeep is not on PATH"
@@ -110,17 +125,43 @@ step_install_doskeep() {
   licences=$(rpm -q --licensefiles doskeep)
   grep -qx '/usr/share/licenses/doskeep/NOTICE' <<< "${licences}" ||
     fail "doskeep does not ship NOTICE as a licence file"
-  local runtime requires
+  local runtime kit_files requires kit_requires version status help_out
+  version=$(rpm -q --qf '%{VERSION}' doskeep) || fail "rpm cannot read doskeep's version"
   runtime=$(rpm -ql doskeep-runtime)
+  kit_files=$(rpm -ql doskeep)
   expect "${runtime}" "${BINDIR}/doskeep-run" "doskeep-runtime lacks doskeep-run"
   expect "${runtime}" "${SHARE}/base.conf" "doskeep-runtime lacks base.conf"
+  expect "${runtime}" "${SHARE}/lib/doskeep/__init__.py" \
+    "doskeep-runtime lacks the private Python package"
+  expect "${runtime}" "${SHARE}/lib/doskeep-${version}.dist-info/METADATA" \
+    "doskeep-runtime lacks its dist-info METADATA"
   if grep -qx "${BINDIR}/doskeep" <<< "${runtime}"; then
     fail "the build kit's doskeep command is in doskeep-runtime"
   fi
+  if grep -qE '^/usr/lib(64)?/python' <<< "${runtime}"$'\n'"${kit_files}"; then
+    fail "doskeep's RPMs must not install into versioned /usr/lib/python*"
+  fi
   requires=$(rpm -q --requires doskeep-runtime)
-  grep -qx -- 'dosbox-staging >= 0.82' <<< "${requires}" ||
+  kit_requires=$(rpm -q --requires doskeep)
+  grep -qxF -- 'dosbox-staging >= 0.82' <<< "${requires}" ||
     fail "doskeep-runtime does not require DOSBox Staging 0.82: ${requires}"
+  if grep -qE 'python\(abi\)|python3\.[0-9]+dist\(' <<< "${requires}"$'\n'"${kit_requires}"; then
+    fail "doskeep's RPMs must not require a minor-versioned Python ABI or dist"
+  fi
   doskeep --help > /dev/null || fail "doskeep --help failed"
+  help_out=$(doskeep-run --help) || fail "doskeep-run --help failed"
+  if grep -qF '\[required\]' <<< "${help_out}"; then
+    fail "doskeep-run --help escaped [required] for Rich"
+  fi
+  status=0
+  doskeep --bogus > /dev/null 2>&1 || status=$?
+  ((status == 2)) || fail "doskeep --bogus exited ${status}, expected 2"
+  status=0
+  doskeep-run --bogus > /dev/null 2>&1 || status=$?
+  ((status == 2)) || fail "doskeep-run --bogus exited ${status}, expected 2"
+  status=0
+  doskeep build dune2 --source /nonexistent --format apk > /dev/null 2>&1 || status=$?
+  ((status == 2)) || fail "doskeep build --format apk exited ${status}, expected 2"
   rpm -q doskeep doskeep-runtime | indent
 }
 

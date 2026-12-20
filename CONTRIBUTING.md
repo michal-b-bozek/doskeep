@@ -68,6 +68,7 @@ mise run test:container:deb
 ```
 
 Each suite builds doskeep's own packages in a fresh Fedora 43 or Debian 13 container, with rootless podman, and installs them.
+The Fedora task then installs those exact RPMs in a fresh Fedora 45 container too, to verify that they survive a Python minor-version upgrade.
 It then builds and installs made-up games with the installed `doskeep`, and checks the result.
 The Fedora suite also runs DOSBox Staging with no window, under `SDL_VIDEODRIVER=offscreen`.
 The suites need the network and take a few minutes, so `check` leaves them out.

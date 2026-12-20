@@ -130,7 +130,21 @@ step_install_doskeep() {
   recommends=$(dpkg-query -W -f '${Recommends}' doskeep-runtime)
   grep -qE '(^|, )dosbox-staging \(>= 0\.82\)(,|$)' <<< "${recommends}" ||
     fail "doskeep-runtime does not recommend DOSBox Staging 0.82: ${recommends}"
+  local help_out status
   doskeep --help > /dev/null || fail "doskeep --help failed"
+  help_out=$(doskeep-run --help) || fail "doskeep-run --help failed"
+  if grep -qF '\[required\]' <<< "${help_out}"; then
+    fail "doskeep-run --help escaped [required] for Rich"
+  fi
+  status=0
+  doskeep --bogus > /dev/null 2>&1 || status=$?
+  ((status == 2)) || fail "doskeep --bogus exited ${status}, expected 2"
+  status=0
+  doskeep-run --bogus > /dev/null 2>&1 || status=$?
+  ((status == 2)) || fail "doskeep-run --bogus exited ${status}, expected 2"
+  status=0
+  doskeep build dune2 --source /nonexistent --format apk > /dev/null 2>&1 || status=$?
+  ((status == 2)) || fail "doskeep build --format apk exited ${status}, expected 2"
   dpkg-query -W doskeep doskeep-runtime | indent
 }
 

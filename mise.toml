@@ -99,8 +99,13 @@ run = "uv run --locked pytest"
 # check leaves them out; CI runs both on every pull request.
 
 [tasks."test:container"]
-description = "Build, install and run doskeep and a synthetic game in Fedora 43 (podman)"
-run = "tests/container/run fedora"
+description = "Build, install and run doskeep in Fedora 43, then test those RPMs in Fedora 45 (podman)"
+run = """
+out=$(mktemp -d "${TMPDIR:-/tmp}/doskeep-rpms.XXXXXX")
+trap 'rm -rf -- "${out}"' EXIT
+tests/container/run fedora "${out}"
+DOSKEEP_FEDORA_IMAGE=registry.fedoraproject.org/fedora:45 tests/container/run --from "${out}" fedora
+"""
 
 [tasks."test:container:deb"]
 description = "Build, install and run doskeep and a synthetic game in Debian 13 (podman)"
