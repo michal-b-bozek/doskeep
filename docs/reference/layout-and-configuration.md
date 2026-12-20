@@ -7,6 +7,7 @@
 | `/usr/share/doskeep/recipes/<id>/` | A shipped recipe's folder: `recipe.yaml`, and its icon, `icon.svg` |
 | `/usr/share/doskeep/profiles/` | The DOSBox profiles that recipes name |
 | `/usr/share/doskeep/base.conf` | The base config, the DOSBox settings every game starts from |
+| `/usr/share/doskeep/lib/` (RPM) | doskeep's private Python package and metadata, outside `site-packages` so Fedora Python upgrades do not erase `doskeep-runtime` or game packages ([ADR 18](../adr/0018-publish-doskeeps-packages-as-release-files.md)) |
 | `/usr/share/doskeep/games/<id>/game.ini` | What `doskeep-run` mounts and runs |
 | `/usr/share/doskeep/games/<id>/dosbox.conf` | The game's DOSBox settings: its profiles, then its recipe's own block, combined when the package was built |
 | `/usr/share/doskeep/games/<id>/data/` | The files of a game with no installer, read-only |

@@ -325,3 +325,48 @@ def test_git_ignores_every_kind_of_media(suffix: str) -> None:
     )
 
     assert found.stdout.splitlines() == names, f"{suffix} is not in .gitignore"
+
+
+def test_doskeep_spec_declares_versionless_python_requirements_matching_pyproject() -> (
+    None
+):
+    with (ROOT / "pyproject.toml").open("rb") as file:
+        pyproject: dict[str, object] = tomllib.load(file)
+    project = pyproject["project"]
+    assert isinstance(project, dict)
+    project_map = cast("dict[str, object]", project)
+    requires_python = project_map["requires-python"]
+    assert isinstance(requires_python, str)
+    py_match = re.fullmatch(r">=\s*([0-9.]+)", requires_python)
+    assert py_match is not None, f"unexpected requires-python: {requires_python}"
+
+    raw_deps = project_map["dependencies"]
+    assert isinstance(raw_deps, list)
+    expected_dists: set[tuple[str, str]] = set()
+    for dep in cast("list[object]", raw_deps):
+        assert isinstance(dep, str)
+        dep_match = re.fullmatch(r"([A-Za-z0-9_.-]+)\s*>=\s*([0-9.]+)", dep)
+        assert dep_match is not None, f"unexpected dependency: {dep}"
+        normalized = re.sub(r"[-_.]+", "-", dep_match.group(1)).lower()
+        expected_dists.add((normalized, dep_match.group(2)))
+
+    spec = (ROOT / "doskeep.spec").read_text(encoding="utf-8")
+    assert "%pyproject_install" not in spec
+    assert re.search(r"^Release:\s+1$", spec, re.MULTILINE) is not None
+    assert (
+        re.search(
+            rf"^Requires:\s+python3\s*>=\s*{re.escape(py_match.group(1))}$",
+            spec,
+            re.MULTILINE,
+        )
+        is not None
+    )
+    declared_dists = {
+        (match.group(1), match.group(2))
+        for match in re.finditer(
+            r"^Requires:\s+python3dist\(([^)]+)\)\s*>=\s*(\S+)$",
+            spec,
+            re.MULTILINE,
+        )
+    }
+    assert declared_dists == expected_dists

@@ -5,7 +5,10 @@ Name:           doskeep
 # debian/changelog); cog's bump-version hook rewrites all four, and a unit
 # test fails when they disagree.
 Version:        0.1.0
-Release:        1%{?dist}
+# No dist tag: the package installs outside site-packages and has no
+# Python-minor-version dependency, so one noarch RPM works across Fedora
+# releases (ADR 18).
+Release:        1
 Summary:        Build installable Linux packages of DOS games from media you own
 
 License:        MIT
@@ -39,6 +42,14 @@ is why recipes are shareable and the packages built from them are not.
 
 %package runtime
 Summary:        Runtime needed to play games packaged by doskeep
+# Version-independent Python requirements (ADR 18): the package lives under
+# /usr/share/doskeep/lib rather than site-packages, so RPM does not pin it
+# to one Python minor version's python(abi). Keep these bounds in step with
+# pyproject.toml (checked by tests/unit/test_release_metadata.py).
+Requires:       python3 >= 3.13
+Requires:       python3dist(click) >= 8.1.7
+Requires:       python3dist(pyyaml) >= 6.0.2
+Requires:       python3dist(typer) >= 0.15.2
 # The shipped recipes set cpu_cycles, which DOSBox Staging added in 0.82.
 Requires:       dosbox-staging >= 0.82
 
@@ -54,8 +65,46 @@ plays games needs this package, not the build kit.
 %pyproject_wheel
 
 %install
-%pyproject_install
-%pyproject_save_files doskeep
+# Unpack the wheel into a private, Python-version-independent directory so
+# Fedora upgrades that bump Python's minor version do not erase doskeep and
+# every installed game package (ADR 18).
+install -d %{buildroot}%{_datadir}/doskeep/lib
+%{_bindir}/python3 -m zipfile -e \
+    %{_pyproject_wheeldir}/doskeep-%{version}-*.whl \
+    %{buildroot}%{_datadir}/doskeep/lib
+echo rpm > %{buildroot}%{_datadir}/doskeep/lib/doskeep-%{version}.dist-info/INSTALLER
+rm -f %{buildroot}%{_datadir}/doskeep/lib/doskeep-%{version}.dist-info/RECORD
+
+# Console entry points that prepend the private library path before
+# importing doskeep. Using #!/usr/bin/python3 -sP isolates the commands from
+# user-installed site-packages and the working directory, without pinning
+# them to a specific Python minor version.
+install -d %{buildroot}%{_bindir}
+cat > %{buildroot}%{_bindir}/doskeep <<'EOF'
+#!/usr/bin/python3 -sP
+import sys
+
+sys.path.insert(0, "%{_datadir}/doskeep/lib")
+
+from doskeep.cli import main
+
+if __name__ == "__main__":
+    sys.exit(main())
+EOF
+chmod 0755 %{buildroot}%{_bindir}/doskeep
+
+cat > %{buildroot}%{_bindir}/doskeep-run <<'EOF'
+#!/usr/bin/python3 -sP
+import sys
+
+sys.path.insert(0, "%{_datadir}/doskeep/lib")
+
+from doskeep.launcher import main
+
+if __name__ == "__main__":
+    sys.exit(main())
+EOF
+chmod 0755 %{buildroot}%{_bindir}/doskeep-run
 
 install -Dpm 0644 data/base.conf %{buildroot}%{_datadir}/doskeep/base.conf
 install -d %{buildroot}%{_datadir}/doskeep/recipes
@@ -75,9 +124,11 @@ install -d %{buildroot}%{_datadir}/doskeep/games
 
 %check
 # Every game package's wrapper runs doskeep-run by path, so both console
-# scripts must exist.
+# scripts must exist, along with the private package tree and its metadata.
 test -x %{buildroot}%{_bindir}/doskeep
 test -x %{buildroot}%{_bindir}/doskeep-run
+test -f %{buildroot}%{_datadir}/doskeep/lib/doskeep/__init__.py
+test -f %{buildroot}%{_datadir}/doskeep/lib/doskeep-%{version}.dist-info/METADATA
 
 # The build kit: the doskeep command, the recipes and the profiles. The
 # Python package itself is in -runtime, which the launcher needs.
@@ -90,11 +141,12 @@ test -x %{buildroot}%{_bindir}/doskeep-run
 %{_datadir}/doskeep/recipes/
 %{_datadir}/doskeep/profiles/
 
-%files runtime -f %{pyproject_files}
+%files runtime
 %license LICENSE
 %{_bindir}/doskeep-run
 %dir %{_datadir}/doskeep
 %dir %{_datadir}/doskeep/games
+%{_datadir}/doskeep/lib/
 %{_datadir}/doskeep/base.conf
 
 # The changes are in the repository's history; this entry points there.
